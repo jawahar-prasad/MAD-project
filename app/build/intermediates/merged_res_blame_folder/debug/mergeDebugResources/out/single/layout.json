@@ -1,0 +1,82 @@
+[
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/item_classroom.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/item_classroom.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_teacher_dashboard.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_teacher_dashboard.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/item_assignment.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/item_assignment.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_student_dashboard.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_student_dashboard.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_register.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_register.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/item_announcement.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/item_announcement.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_login.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_login.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_grade_submission.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_grade_submission.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_profile.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_profile.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_create_assignment.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_create_assignment.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_create_announcement.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_create_announcement.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_create_classroom.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_create_classroom.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_submission_list.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_submission_list.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_upload_material.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_upload_material.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_classroom_detail.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_classroom_detail.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_join_classroom.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_join_classroom.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/item_submission.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/item_submission.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/activity_assignment_detail.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/activity_assignment_detail.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/item_material.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/item_material.xml"
+    },
+    {
+        "merged": "com.example.classconnect.app-mergeDebugResources-54:/layout/item_member.xml",
+        "source": "com.example.classconnect.app-main-57:/layout/item_member.xml"
+    }
+]
