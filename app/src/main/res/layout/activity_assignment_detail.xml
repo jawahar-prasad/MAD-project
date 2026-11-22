@@ -4,6 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:orientation="vertical"
     android:background="@color/background">
 
@@ -12,10 +13,10 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/primary"
-        app:title="Assignment"
-        app:titleTextColor="@android:color/white"
+        app:title="Assignment Details"
+        app:titleTextColor="@color/white"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@android:color/white" />
+        app:navigationIconTint="@color/white" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -31,13 +32,10 @@
 
             <!-- Assignment Info Card -->
             <com.google.android.material.card.MaterialCardView
+                style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/divider"
-                app:strokeWidth="1dp"
-                app:cardBackgroundColor="@color/card_background">
+                app:cardElevation="2dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -60,12 +58,19 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_clock"
+                            app:tint="@color/text_secondary" />
+
                         <TextView
                             android:id="@+id/tvDueDate"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:textSize="14sp"
+                            android:textSize="13sp"
                             android:textColor="@color/text_secondary"
                             android:text="Due: -" />
 
@@ -73,13 +78,13 @@
                             android:id="@+id/tvTotalMarks"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@color/primary_light"
+                            android:background="@drawable/bg_badge_pending"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
-                            android:textColor="@color/primary_dark"
-                            android:text="100 Marks" />
+                            android:textColor="@color/status_pending_text"
+                            android:text="100 pts" />
                     </LinearLayout>
 
                     <View
@@ -102,7 +107,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:textSize="14sp"
-                        android:lineSpacingExtra="3dp"
+                        android:lineSpacingExtra="4dp"
                         android:textColor="@color/text_secondary" />
 
                 </LinearLayout>
@@ -111,14 +116,11 @@
             <!-- Student Submission Section -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/studentSection"
+                style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
-                app:strokeColor="@color/divider"
-                app:strokeWidth="1dp"
-                app:cardBackgroundColor="@color/card_background"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -127,14 +129,35 @@
                     android:orientation="vertical"
                     android:padding="20dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Your Work"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_primary"
-                        android:layout_marginBottom="12dp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Your Submission"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/text_primary" />
+
+                        <TextView
+                            android:id="@+id/tvSubmissionBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_badge_submitted"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="Status"
+                            android:textColor="@color/primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvSubmissionStatus"
@@ -150,7 +173,7 @@
                         android:id="@+id/tvSelectedFile"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@color/background"
+                        android:background="@drawable/bg_badge_submitted"
                         android:padding="12dp"
                         android:textSize="13sp"
                         android:textColor="@color/primary"
@@ -163,29 +186,30 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:text="Attach File"
-                        app:icon="@android:drawable/ic_menu_upload"
-                        android:layout_marginBottom="8dp" />
+                        app:icon="@drawable/ic_attach_file"
+                        app:iconTint="@color/primary"
+                        app:cornerRadius="10dp"
+                        android:layout_marginBottom="10dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSubmit"
                         style="@style/PrimaryButton"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:text="Turn In" />
+                        android:layout_height="50dp"
+                        android:text="Turn In Assignment"
+                        android:textSize="15sp"
+                        app:cornerRadius="10dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Teacher Section -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/teacherSection"
+                style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
-                app:strokeColor="@color/divider"
-                app:strokeWidth="1dp"
-                app:cardBackgroundColor="@color/card_background"
                 android:visibility="gone">
 
                 <LinearLayout
@@ -201,13 +225,14 @@
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:textColor="@color/text_primary"
-                        android:layout_marginBottom="8dp" />
+                        android:layout_marginBottom="6dp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Review submitted files, evaluate coursework, and provide grades and personalized feedback."
+                        android:text="Review submitted coursework files, assign marks, and provide personalized academic feedback."
                         android:textSize="13sp"
+                        android:lineSpacingExtra="3dp"
                         android:textColor="@color/text_secondary"
                         android:layout_marginBottom="16dp" />
 
@@ -215,9 +240,11 @@
                         android:id="@+id/btnViewSubmissions"
                         style="@style/PrimaryButton"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:text="View Submissions"
-                        app:icon="@android:drawable/ic_menu_agenda" />
+                        android:layout_height="50dp"
+                        android:text="View &amp; Grade Submissions"
+                        app:icon="@drawable/ic_assignment"
+                        app:iconTint="@color/white"
+                        app:cornerRadius="10dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

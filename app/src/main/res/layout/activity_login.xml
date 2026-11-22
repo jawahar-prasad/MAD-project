@@ -4,78 +4,110 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:background="@color/background"
     android:fillViewport="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="24dp">
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="32dp">
 
-        <TextView
-            android:id="@+id/tvAppTitle"
+        <!-- App Brand Hero Container -->
+        <LinearLayout
+            android:id="@+id/layoutBrand"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ClassConnect"
-            android:textSize="32sp"
-            android:textColor="@color/primary"
-            android:textStyle="bold"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:layout_marginTop="16dp"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toTopOf="@id/tvSubtitle"
-            app:layout_constraintVertical_chainStyle="packed"
-            app:layout_constraintVertical_bias="0.1" />
+            app:layout_constraintEnd_toEndOf="parent">
 
-        <TextView
-            android:id="@+id/tvSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Smart Classroom"
-            android:textSize="16sp"
-            android:textColor="@color/text_secondary"
-            android:layout_marginTop="4dp"
-            app:layout_constraintTop_toBottomOf="@id/tvAppTitle"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toTopOf="@id/cardDemoBanner" />
+            <FrameLayout
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:background="@drawable/bg_circle_avatar">
 
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_school"
+                    app:tint="@color/primary" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvAppTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="ClassConnect"
+                android:textSize="28sp"
+                android:textColor="@color/text_primary"
+                android:textStyle="bold"
+                android:letterSpacing="-0.02" />
+
+            <TextView
+                android:id="@+id/tvSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Smart Classroom &amp; Learning Management"
+                android:textSize="14sp"
+                android:textColor="@color/text_secondary" />
+        </LinearLayout>
+
+        <!-- Quick Demo Mode Card -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardDemoBanner"
+            style="@style/CardStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/primary"
-            app:strokeWidth="1dp"
-            app:cardBackgroundColor="@color/card_background"
-            app:layout_constraintTop_toBottomOf="@id/tvSubtitle"
+            android:layout_marginTop="24dp"
+            app:cardElevation="3dp"
+            app:strokeColor="@color/border_subtle"
+            app:layout_constraintTop_toBottomOf="@id/layoutBrand"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toTopOf="@id/tilEmail">
+            app:layout_constraintEnd_toEndOf="parent">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="16dp">
 
-                <TextView
-                    android:id="@+id/tvDemoHeader"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="⚡ DEMO MODE ACTIVE"
-                    android:textColor="@color/primary"
-                    android:textStyle="bold"
-                    android:textSize="14sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_sparkle"
+                        app:tint="@color/accent" />
+
+                    <TextView
+                        android:id="@+id/tvDemoHeader"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="One-Tap Demo Login"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold"
+                        android:textSize="15sp" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvDemoDescription"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Running offline mock system with local persistence. Select a role to auto-fill:"
+                    android:layout_marginTop="4dp"
+                    android:text="Instant demonstration accounts with pre-seeded classes and local persistence:"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -83,38 +115,43 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="10dp">
+                    android:layout_marginTop="12dp">
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDemoTeacher"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:layout_marginEnd="6dp"
                         android:textSize="13sp"
-                        android:text="Teacher Demo" />
+                        android:text="👨‍🏫 Teacher"
+                        app:cornerRadius="10dp" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDemoStudent"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="0dp"
                         android:layout_height="44dp"
                         android:layout_weight="1"
                         android:layout_marginStart="6dp"
                         android:textSize="13sp"
-                        android:text="Student Demo" />
+                        android:text="👨‍🎓 Student"
+                        app:cornerRadius="10dp" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Email Field -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilEmail"
             style="@style/InputField"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:hint="Email"
+            android:hint="Email Address"
+            app:startIconDrawable="@drawable/ic_mail"
+            app:startIconTint="@color/text_secondary"
             app:layout_constraintTop_toBottomOf="@id/cardDemoBanner"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
@@ -123,9 +160,11 @@
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textEmailAddress" />
+                android:inputType="textEmailAddress"
+                android:textColor="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Password Field -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilPassword"
             style="@style/InputField"
@@ -133,7 +172,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="Password"
-            app:passwordToggleEnabled="true"
+            app:startIconDrawable="@drawable/ic_lock"
+            app:startIconTint="@color/text_secondary"
+            app:endIconMode="password_toggle"
             app:layout_constraintTop_toBottomOf="@id/tilEmail"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent">
@@ -142,16 +183,19 @@
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPassword" />
+                android:inputType="textPassword"
+                android:textColor="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Login Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogin"
             style="@style/PrimaryButton"
             android:layout_width="0dp"
             android:layout_height="52dp"
-            android:layout_marginTop="24dp"
-            android:text="Login"
+            android:layout_marginTop="20dp"
+            android:text="Sign In to Classroom"
+            android:textSize="15sp"
             app:layout_constraintTop_toBottomOf="@id/tilPassword"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
@@ -164,6 +208,7 @@
             android:text="Forgot Password?"
             android:textColor="@color/primary"
             android:textSize="14sp"
+            android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
             app:layout_constraintTop_toBottomOf="@id/btnLogin"
@@ -176,8 +221,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="24dp"
-            android:text="Don't have an account? Register"
-            android:textColor="@color/primary"
+            android:text="Don't have an account? Create Account"
+            android:textColor="@color/text_secondary"
             android:textSize="14sp"
             android:clickable="true"
             android:focusable="true"

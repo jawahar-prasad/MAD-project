@@ -1,22 +1,73 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Brand Primary Palette (Modern Electric Indigo / Azure) -->
     <color name="primary">#1A73E8</color>
     <color name="primary_dark">#1557B0</color>
-    <color name="primary_light">#D2E3FC</color>
-    <color name="accent">#F9AB00</color>
-    <color name="white">#FFFFFF</color>
-    <color name="white_60">#99FFFFFF</color>
-    <color name="black">#000000</color>
-    <color name="text_primary">#202124</color>
-    <color name="text_secondary">#5F6368</color>
-    <color name="background">#F8F9FA</color>
+    <color name="primary_light">#E8F0FE</color>
+    <color name="primary_container">#D2E3FC</color>
+    <color name="on_primary_container">#041E49</color>
+
+    <!-- Secondary & Accent (Deep Indigo & Warm Gold) -->
+    <color name="secondary">#4F46E5</color>
+    <color name="secondary_light">#EEF2FF</color>
+    <color name="accent">#F59E0B</color>
+    <color name="accent_light">#FEF3C7</color>
+
+    <!-- Surfaces & Backgrounds -->
+    <color name="background">#F8FAFC</color>
     <color name="card_background">#FFFFFF</color>
-    <color name="divider">#DADCE0</color>
-    <color name="error">#D93025</color>
-    <color name="success">#1E8E3E</color>
-    <color name="warning">#F9AB00</color>
-    <color name="submitted_green">#34A853</color>
-    <color name="missing_red">#EA4335</color>
-    <color name="pending_orange">#FBBC04</color>
+    <color name="surface_variant">#F1F5F9</color>
+    <color name="surface_tint">#0D1A73E8</color>
+
+    <!-- Dividers & Borders -->
+    <color name="divider">#E2E8F0</color>
+    <color name="border_subtle">#E2E8F0</color>
+    <color name="border_focused">#1A73E8</color>
+
+    <!-- Text Hierarchy -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_tertiary">#94A3B8</color>
+    <color name="text_on_primary">#FFFFFF</color>
+
+    <!-- Base Colors -->
+    <color name="white">#FFFFFF</color>
+    <color name="white_80">#CCFFFFFF</color>
+    <color name="white_60">#99FFFFFF</color>
+    <color name="white_40">#66FFFFFF</color>
+    <color name="white_20">#33FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- Status & Semantic Colors -->
     <color name="status_bar">#1557B0</color>
+    <color name="error">#DC2626</color>
+    <color name="error_bg">#FEE2E2</color>
+    <color name="success">#16A34A</color>
+    <color name="success_bg">#DCFCE7</color>
+    <color name="warning">#D97706</color>
+    <color name="warning_bg">#FEF3C7</color>
+    <color name="info">#2563EB</color>
+    <color name="info_bg">#DBEAFE</color>
+
+    <!-- Semantic Status Text Colors -->
+    <color name="status_graded_text">#15803D</color>
+    <color name="status_submitted_text">#1D4ED8</color>
+    <color name="status_pending_text">#B45309</color>
+
+    <!-- Legacy compatibility aliases -->
+    <color name="submitted_green">#16A34A</color>
+    <color name="missing_red">#DC2626</color>
+    <color name="pending_orange">#D97706</color>
+
+    <!-- Gradient Pairs for Class Cards -->
+    <color name="grad_blue_start">#1A73E8</color>
+    <color name="grad_blue_end">#0D47A1</color>
+    <color name="grad_purple_start">#7C3AED</color>
+    <color name="grad_purple_end">#4C1D95</color>
+    <color name="grad_teal_start">#0D9488</color>
+    <color name="grad_teal_end">#115E59</color>
+    <color name="grad_coral_start">#EA580C</color>
+    <color name="grad_coral_end">#9A3412</color>
+    <color name="grad_emerald_start">#059669</color>
+    <color name="grad_emerald_end">#064E3B</color>
 </resources>
