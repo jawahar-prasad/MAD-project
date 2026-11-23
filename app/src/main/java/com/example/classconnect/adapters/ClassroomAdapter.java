@@ -38,7 +38,29 @@ public class ClassroomAdapter extends RecyclerView.Adapter<ClassroomAdapter.View
         Classroom classroom = classrooms.get(position);
         holder.binding.tvClassName.setText(classroom.getClassroomName());
         holder.binding.tvSubject.setText(classroom.getSubject());
-        holder.binding.tvSection.setText(classroom.getSection());
+        
+        String sectionText = classroom.getSection();
+        if (sectionText != null && !sectionText.isEmpty()) {
+            if (!sectionText.toLowerCase().contains("sec")) {
+                sectionText = "Section " + sectionText;
+            }
+            if (classroom.getRoom() != null && !classroom.getRoom().isEmpty()) {
+                sectionText += " • Room " + classroom.getRoom();
+            }
+            holder.binding.tvSection.setText(sectionText);
+        } else {
+            holder.binding.tvSection.setText("Enrolled Class");
+        }
+
+        // Distinct Google Classroom course theme headers
+        int[] banners = {
+                com.example.classconnect.R.drawable.bg_gcr_tech,
+                com.example.classconnect.R.drawable.bg_gcr_science,
+                com.example.classconnect.R.drawable.bg_gcr_arts,
+                com.example.classconnect.R.drawable.bg_gcr_math
+        };
+        holder.binding.headerBanner.setBackgroundResource(banners[position % banners.length]);
+
         holder.itemView.setOnClickListener(v -> listener.onItemClick(classroom));
     }
 

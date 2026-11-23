@@ -2,11 +2,13 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginBottom="16dp"
     app:cardCornerRadius="16dp"
-    app:cardElevation="3dp"
+    app:cardElevation="2dp"
     app:strokeColor="@color/border_subtle"
     app:strokeWidth="1dp"
     android:clickable="true"
@@ -18,96 +20,108 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Top Header Gradient Banner -->
+        <!-- Google Classroom Inspired Cover Header -->
         <FrameLayout
+            android:id="@+id/headerBanner"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:background="@drawable/bg_gradient_classroom_1"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="12dp">
+            android:layout_height="124dp"
+            android:background="@drawable/bg_gcr_tech"
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:orientation="vertical"
+                android:gravity="top">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
                     <TextView
                         android:id="@+id/tvClassName"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Classroom Name"
+                        android:layout_weight="1"
+                        android:text="CS401: Mobile Application Development"
                         android:textColor="@color/white"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:ellipsize="end" />
-
-                    <TextView
-                        android:id="@+id/tvSubject"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Subject"
-                        android:textColor="@color/white_80"
-                        android:textSize="13sp"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
-                </LinearLayout>
-
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_stat_chip"
-                    android:layout_marginStart="12dp">
 
                     <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_school"
-                        app:tint="@color/white" />
-                </FrameLayout>
+                        android:id="@+id/ivMenu"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="4dp"
+                        android:src="@drawable/ic_more_vert"
+                        app:tint="@color/white"
+                        android:contentDescription="Class options" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSection"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Section A • Room 302"
+                    android:textColor="@color/white_80"
+                    android:textSize="13sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/tvSubject"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Computer Science"
+                    android:textColor="@color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Classroom Details Footer -->
+        <!-- Card Footer -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="16dp"
             android:paddingVertical="14dp"
             android:background="@color/card_background">
 
-            <TextView
-                android:id="@+id/tvSection"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_submitted"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:text="Section A"
-                android:textColor="@color/status_submitted_text"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_assignment"
+                app:tint="@color/text_secondary"
+                android:contentDescription="Assignments" />
 
-            <View
+            <TextView
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:text="Active Coursework"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Open Classroom →"
+                android:text="Open →"
                 android:textColor="@color/primary"
                 android:textSize="13sp"
                 android:textStyle="bold" />

@@ -14,7 +14,7 @@ public final class AppConfig {
      * When TRUE: The app operates entirely offline using in-memory mock repositories and pre-seeded academic data.
      * When FALSE: The app connects directly to live Firebase services (Auth, Firestore, Storage).
      */
-    public static final boolean DEMO_MODE = true;
+    public static final boolean DEMO_MODE = false;
 
     // Demo Account Credentials
     public static final String DEMO_TEACHER_EMAIL = "teacher@classconnect.edu";

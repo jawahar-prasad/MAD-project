@@ -55,6 +55,8 @@ public class TeacherDashboardActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("Teacher Dashboard");
             if (AppConfig.DEMO_MODE) {
                 getSupportActionBar().setSubtitle("Offline Demo Mode");
+            } else {
+                getSupportActionBar().setSubtitle("Online • Live Firebase");
             }
         }
 
@@ -77,11 +79,71 @@ public class TeacherDashboardActivity extends AppCompatActivity {
         binding.fabCreateClassroom.setOnClickListener(v -> {
             startActivity(new Intent(TeacherDashboardActivity.this, CreateClassroomActivity.class));
         });
+
+        // Quick Profile click in Search Bar
+        binding.btnQuickProfile.setOnClickListener(v -> {
+            startActivity(new Intent(TeacherDashboardActivity.this, ProfileActivity.class));
+        });
+
+        // Google Classroom Search Filtering
+        binding.etSearchClassrooms.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int count, int after) {
+                filterClassrooms(s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {}
+        });
+
+        // Bottom Navigation
+        binding.bottomNavigation.setOnItemSelectedListener(item -> {
+            int itemId = item.getItemId();
+            if (itemId == com.example.classconnect.R.id.nav_classes) {
+                binding.nestedScrollView.smoothScrollTo(0, 0);
+                return true;
+            } else if (itemId == com.example.classconnect.R.id.nav_todo) {
+                if (!classroomList.isEmpty()) {
+                    Toast.makeText(this, "Select a class to manage coursework", Toast.LENGTH_SHORT).show();
+                    binding.nestedScrollView.smoothScrollTo(0, binding.layoutClassesHeader.getTop());
+                } else {
+                    Toast.makeText(this, "No active classes yet", Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            } else if (itemId == com.example.classconnect.R.id.nav_profile) {
+                startActivity(new Intent(TeacherDashboardActivity.this, ProfileActivity.class));
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void filterClassrooms(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            classroomAdapter.updateList(classroomList);
+            return;
+        }
+        String lowerQuery = query.toLowerCase().trim();
+        List<Classroom> filtered = new ArrayList<>();
+        for (Classroom c : classroomList) {
+            String name = c.getClassroomName() != null ? c.getClassroomName().toLowerCase() : "";
+            String subject = c.getSubject() != null ? c.getSubject().toLowerCase() : "";
+            if (name.contains(lowerQuery) || subject.contains(lowerQuery)) {
+                filtered.add(c);
+            }
+        }
+        classroomAdapter.updateList(filtered);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (binding.bottomNavigation != null) {
+            binding.bottomNavigation.setSelectedItemId(com.example.classconnect.R.id.nav_classes);
+        }
         loadClassrooms();
     }
 

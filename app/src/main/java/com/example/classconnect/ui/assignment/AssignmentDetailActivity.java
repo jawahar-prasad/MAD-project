@@ -67,6 +67,8 @@ public class AssignmentDetailActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("Assignment Details");
             if (com.example.classconnect.utils.AppConfig.DEMO_MODE) {
                 getSupportActionBar().setSubtitle("Offline Demo Mode");
+            } else {
+                getSupportActionBar().setSubtitle("Online • Live Firebase");
             }
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }

@@ -67,12 +67,22 @@ public class ClassroomDetailActivity extends AppCompatActivity {
             getSupportActionBar().setTitle(classroomName);
             if (com.example.classconnect.utils.AppConfig.DEMO_MODE) {
                 getSupportActionBar().setSubtitle("Offline Demo Mode");
+            } else {
+                getSupportActionBar().setSubtitle("Online • Live Firebase");
             }
         }
 
         setupRecyclerViews();
         setupTabs();
         setupFab();
+
+        // GCR announce prompt click
+        binding.cardAnnouncePrompt.setOnClickListener(v -> {
+            Intent intent = new Intent(ClassroomDetailActivity.this, CreateAnnouncementActivity.class);
+            intent.putExtra(Constants.EXTRA_CLASSROOM_ID, classroomId);
+            startActivity(intent);
+        });
+
         determineUserRoleAndLoadData();
     }
 

@@ -2,11 +2,13 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
     android:background="@color/background">
 
+    <!-- Top AppBar -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,23 +21,79 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@color/primary"
             app:title="Student Dashboard"
-            app:subtitle="Offline Demo Mode"
+            app:subtitle="Google Classroom Edition"
             app:titleTextColor="@color/white"
             app:subtitleTextColor="@color/white_80" />
     </com.google.android.material.appbar.AppBarLayout>
 
+    <!-- Main Scrollable Feed -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        android:padding="16dp">
+        android:clipToPadding="false"
+        android:paddingBottom="88dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp">
 
-            <!-- Hero Welcome Card -->
+            <!-- Google Classroom Pill Search Bar -->
+            <LinearLayout
+                android:id="@+id/layoutSearch"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/bg_search_bar"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/text_secondary"
+                    android:contentDescription="Search" />
+
+                <EditText
+                    android:id="@+id/etSearchClassrooms"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:background="@null"
+                    android:hint="Search your classes..."
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:textSize="14sp"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1" />
+
+                <FrameLayout
+                    android:id="@+id/btnQuickProfile"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_circle_avatar"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_person"
+                        app:tint="@color/primary"
+                        android:contentDescription="Profile" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Personalized Greeting Hero Card -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -65,7 +123,8 @@
                                 android:layout_height="26dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_school"
-                                app:tint="@color/white" />
+                                app:tint="@color/white"
+                                android:contentDescription="Student" />
                         </FrameLayout>
 
                         <LinearLayout
@@ -78,7 +137,7 @@
                                 android:id="@+id/tvWelcome"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:text="Welcome, Arjun Patel!"
+                                android:text="Welcome, Student!"
                                 android:textColor="@color/white"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
@@ -125,8 +184,9 @@
                 </LinearLayout>
             </FrameLayout>
 
-            <!-- Section 1: Enrolled Classrooms -->
+            <!-- Section 1: Enrolled Classrooms Header -->
             <LinearLayout
+                android:id="@+id/layoutClassesHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -175,14 +235,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginVertical="24dp"
                 android:gravity="center"
-                android:text="No classrooms yet.\nTap + Join Class to enter a 6-character code!"
+                android:text="Not enrolled in any classrooms yet.\nTap + to join one!"
                 android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:lineSpacingExtra="4dp"
                 android:visibility="gone" />
 
-            <!-- Section 2: Upcoming Assignments -->
+            <!-- Section 2: Upcoming Assignments Header -->
             <LinearLayout
+                android:id="@+id/layoutUpcomingHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -221,16 +282,31 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- Floating Action Button (+ Join Classroom) -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabJoinClassroom"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
+        android:layout_marginBottom="88dp"
+        android:layout_marginEnd="16dp"
         android:contentDescription="Join Classroom"
         app:srcCompat="@drawable/ic_add"
         app:tint="@color/white"
         app:backgroundTint="@color/primary"
         app:elevation="4dp" />
+
+    <!-- Google Classroom Bottom Navigation -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/card_background"
+        app:elevation="8dp"
+        app:menu="@menu/menu_bottom_nav"
+        app:labelVisibilityMode="labeled"
+        app:itemIconTint="@color/nav_item_color"
+        app:itemTextColor="@color/nav_item_color" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
