@@ -14,6 +14,8 @@ public final class Constants {
     public static final String COLLECTION_SUBMISSIONS = "submissions";
     public static final String COLLECTION_ANNOUNCEMENTS = "announcements";
     public static final String COLLECTION_LEARNING_MATERIALS = "learning_materials";
+    public static final String COLLECTION_DIRECT_MESSAGES = "direct_messages";
+    public static final String COLLECTION_REMINDERS = "reminders";
 
     // User Roles
     public static final String ROLE_TEACHER = "teacher";
@@ -21,9 +23,15 @@ public final class Constants {
 
     // Submission Status Values
     public static final String STATUS_SUBMITTED = "submitted";
+    public static final String STATUS_TURNED_IN_LATE = "TURNED_IN_LATE";
     public static final String STATUS_GRADED = "graded";
     public static final String STATUS_RETURNED = "returned";
     public static final String STATUS_MISSING = "missing";
+
+    // Reminder Status Values
+    public static final String REMINDER_STATUS_PENDING = "pending";
+    public static final String REMINDER_STATUS_SENT = "sent";
+    public static final String REMINDER_STATUS_CANCELLED = "cancelled";
 
     // Intent Extra Keys
     public static final String EXTRA_CLASSROOM_ID = "extra_classroom_id";
@@ -36,9 +44,14 @@ public final class Constants {
     public static final String EXTRA_CLASSROOM_CODE = "extra_classroom_code";
     public static final String EXTRA_ANNOUNCEMENT_ID = "extra_announcement_id";
     public static final String EXTRA_MATERIAL_ID = "extra_material_id";
+    public static final String EXTRA_THREAD_ID = "extra_thread_id";
+    public static final String EXTRA_RECEIVER_ID = "extra_receiver_id";
+    public static final String EXTRA_RECEIVER_NAME = "extra_receiver_name";
+    public static final String EXTRA_TEACHER_ID = "extra_teacher_id";
 
     // Firebase Storage Paths
     public static final String STORAGE_PROFILE_IMAGES = "profile_images";
+    public static final String STORAGE_PROFILE_PICTURES = "profile_pictures";
     public static final String STORAGE_ASSIGNMENT_ATTACHMENTS = "assignment_attachments";
     public static final String STORAGE_SUBMISSION_ATTACHMENTS = "submission_attachments";
     public static final String STORAGE_LEARNING_MATERIALS = "learning_materials";
@@ -55,4 +68,9 @@ public final class Constants {
     public static final String FIELD_MARKS = "marks";
     public static final String FIELD_FEEDBACK = "feedback";
     public static final String FIELD_GRADED_AT = "gradedAt";
+    public static final String FIELD_THREAD_ID = "threadId";
+    public static final String FIELD_TIMESTAMP = "timestamp";
+    public static final String FIELD_PROFILE_PIC_URL = "profilePicUrl";
+    public static final String FIELD_STATUS = "status";
+    public static final String FIELD_REMINDER_TIME = "reminderTime";
 }
