@@ -1,31 +1,47 @@
 package com.example.classconnect.ui.profile;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.bumptech.glide.Glide;
+import com.example.classconnect.R;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityProfileBinding;
 import com.example.classconnect.ui.auth.LoginActivity;
+import com.example.classconnect.ui.reminder.ReminderAssignmentListActivity;
 import com.example.classconnect.utils.AppConfig;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.example.classconnect.utils.Constants;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class ProfileActivity extends AppCompatActivity {
 
     private ActivityProfileBinding binding;
+    private ActivityResultLauncher<String> pickImageLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityProfileBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        pickImageLauncher = registerForActivityResult(
+                new ActivityResultContracts.GetContent(),
+                uri -> {
+                    if (uri != null) {
+                        uploadProfilePhoto(uri);
+                    }
+                });
 
         setupToolbar();
         loadUserProfile();
@@ -47,6 +63,7 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void loadUserProfile() {
+        binding.cardReminders.setVisibility(View.GONE);
         binding.progressBar.setVisibility(View.VISIBLE);
 
         FirebaseRepository repo = FirebaseRepository.getInstance();
@@ -72,10 +89,17 @@ public class ProfileActivity extends AppCompatActivity {
                     } else {
                         binding.tvRole.setText(role);
                     }
+                    displayProfilePhoto(user.getProfilePicUrl());
+                    binding.cardReminders.setVisibility(
+                            Constants.ROLE_STUDENT.equalsIgnoreCase(user.getRole())
+                                    ? View.VISIBLE
+                                    : View.GONE);
                 } else {
                     binding.tvName.setText("N/A");
                     binding.tvEmail.setText("N/A");
                     binding.tvRole.setText("N/A");
+                    displayProfilePhoto(null);
+                    binding.cardReminders.setVisibility(View.GONE);
                 }
             }
 
@@ -88,7 +112,83 @@ public class ProfileActivity extends AppCompatActivity {
         });
     }
 
+    private void displayProfilePhoto(String url) {
+        if (url != null && !url.trim().isEmpty()) {
+            Glide.with(this)
+                    .load(url)
+                    .circleCrop()
+                    .placeholder(R.drawable.ic_person)
+                    .error(R.drawable.ic_person)
+                    .into(binding.ivProfile);
+        } else {
+            binding.ivProfile.setImageResource(R.drawable.ic_person);
+        }
+    }
+
+    private void openImagePicker() {
+        pickImageLauncher.launch("image/*");
+    }
+
+    private void uploadProfilePhoto(Uri imageUri) {
+        FirebaseRepository repo = FirebaseRepository.getInstance();
+        String uid = repo.getCurrentUserId();
+        if (uid == null || uid.isEmpty()) {
+            Toast.makeText(this, "User not logged in", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        setPhotoUploading(true);
+        String storagePath = Constants.STORAGE_PROFILE_PICTURES + "/" + uid + ".jpg";
+
+        repo.uploadFile(imageUri, storagePath, new FirebaseRepository.DataCallback<String>() {
+            @Override
+            public void onSuccess(String downloadUrl) {
+                Map<String, Object> updates = new HashMap<>();
+                updates.put(Constants.FIELD_PROFILE_PIC_URL, downloadUrl);
+
+                repo.updateUserProfile(uid, updates, new FirebaseRepository.DataCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        setPhotoUploading(false);
+                        displayProfilePhoto(downloadUrl);
+                        Toast.makeText(ProfileActivity.this,
+                                "Profile photo updated!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        setPhotoUploading(false);
+                        Toast.makeText(ProfileActivity.this,
+                                "Failed to save profile photo: " + message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                setPhotoUploading(false);
+                Toast.makeText(ProfileActivity.this,
+                        "Failed to upload photo: " + message, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void setPhotoUploading(boolean isUploading) {
+        binding.progressBar.setVisibility(isUploading ? View.VISIBLE : View.GONE);
+        binding.ivProfile.setEnabled(!isUploading);
+        binding.avatarContainer.setEnabled(!isUploading);
+        binding.btnChangePhoto.setEnabled(!isUploading);
+    }
+
     private void setupListeners() {
+        binding.avatarContainer.setOnClickListener(v -> openImagePicker());
+        binding.ivProfile.setOnClickListener(v -> openImagePicker());
+        binding.btnChangePhoto.setOnClickListener(v -> openImagePicker());
+
+        View.OnClickListener openRemindersListener = v -> startActivity(
+                new Intent(ProfileActivity.this, ReminderAssignmentListActivity.class));
+        binding.cardReminders.setOnClickListener(openRemindersListener);
+        binding.btnReminders.setOnClickListener(openRemindersListener);
         if (AppConfig.DEMO_MODE) {
             binding.btnResetDemo.setVisibility(View.VISIBLE);
             binding.btnResetDemo.setOnClickListener(v -> {
