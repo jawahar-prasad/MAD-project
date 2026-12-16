@@ -55,3 +55,13 @@ app/google-services.json
 *.keystore
 *.jks
 key.properties
+
+# Firebase Functions & CLI
+functions/node_modules/
+functions/.env
+functions/.env.*
+!functions/.env.example
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+
