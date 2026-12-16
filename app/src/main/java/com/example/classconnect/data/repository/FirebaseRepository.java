@@ -8,7 +8,9 @@ import com.example.classconnect.data.model.Announcement;
 import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Classroom;
 import com.example.classconnect.data.model.ClassroomMember;
+import com.example.classconnect.data.model.DirectMessage;
 import com.example.classconnect.data.model.LearningMaterial;
+import com.example.classconnect.data.model.Reminder;
 import com.example.classconnect.data.model.Submission;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.utils.AppConfig;
@@ -22,15 +24,22 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class FirebaseRepository {
 
@@ -295,6 +304,24 @@ public class FirebaseRepository {
                 .document(userId)
                 .update(updates)
                 .addOnCompleteListener(listener);
+    }
+
+    public void updateUserProfile(String userId, Map<String, Object> updates,
+                                  DataCallback<Void> callback) {
+        if (AppConfig.DEMO_MODE) {
+            MockDataManager.getInstance().updateUserProfile(userId, updates, callback);
+            return;
+        }
+
+        firebaseFirestore.collection(Constants.COLLECTION_USERS)
+                .document(userId)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    if (callback != null) callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    if (callback != null) callback.onError(e.getMessage());
+                });
     }
 
     // ======================== Classrooms ========================
@@ -740,6 +767,125 @@ public class FirebaseRepository {
         });
     }
 
+    public void getAllAssignmentsForStudent(String studentId, DataCallback<List<Assignment>> callback) {
+        if (AppConfig.DEMO_MODE) {
+            MockDataManager.getInstance().getAllAssignmentsForStudent(studentId, callback);
+            return;
+        }
+        if (studentId == null || studentId.trim().isEmpty()) {
+            if (callback != null) callback.onError("Student ID is required");
+            return;
+        }
+
+        firebaseFirestore.collection(Constants.COLLECTION_CLASSROOM_MEMBERS)
+                .whereEqualTo(Constants.FIELD_STUDENT_ID, studentId)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    Set<String> classroomIdSet = new LinkedHashSet<>();
+                    for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
+                        ClassroomMember member = document.toObject(ClassroomMember.class);
+                        String cid = member.getClassroomId();
+                        String status = member.getStatus();
+                        boolean isActive = status == null || status.trim().isEmpty()
+                                || "active".equalsIgnoreCase(status.trim());
+                        if (isActive && cid != null && !cid.trim().isEmpty()) {
+                            classroomIdSet.add(cid.trim());
+                        }
+                    }
+
+                    if (classroomIdSet.isEmpty()) {
+                        if (callback != null) callback.onSuccess(new ArrayList<>());
+                        return;
+                    }
+
+                    List<String> classroomIds = new ArrayList<>(classroomIdSet);
+                    int batchSize = 10;
+                    List<List<String>> chunks = new ArrayList<>();
+                    for (int i = 0; i < classroomIds.size(); i += batchSize) {
+                        chunks.add(classroomIds.subList(i, Math.min(i + batchSize, classroomIds.size())));
+                    }
+
+                    List<Assignment> merged = Collections.synchronizedList(new ArrayList<>());
+                    AtomicInteger remaining = new AtomicInteger(chunks.size());
+                    AtomicReference<String> firstError = new AtomicReference<>();
+
+                    for (List<String> chunk : chunks) {
+                        firebaseFirestore.collection(Constants.COLLECTION_ASSIGNMENTS)
+                                .whereIn(Constants.FIELD_CLASSROOM_ID, chunk)
+                                .get()
+                                .addOnSuccessListener(assignmentSnapshots -> {
+                                    for (QueryDocumentSnapshot doc : assignmentSnapshots) {
+                                        Assignment assignment = doc.toObject(Assignment.class);
+                                        if (assignment.getAssignmentId() == null || assignment.getAssignmentId().isEmpty()) {
+                                            assignment.setAssignmentId(doc.getId());
+                                        }
+                                        merged.add(assignment);
+                                    }
+                                    if (remaining.decrementAndGet() == 0 && callback != null) {
+                                        finishMergedAssignmentsCallback(merged, firstError.get(), callback);
+                                    }
+                                })
+                                .addOnFailureListener(e -> {
+                                    firstError.compareAndSet(null, e.getMessage() != null ? e.getMessage() : "Failed to load assignments");
+                                    if (remaining.decrementAndGet() == 0 && callback != null) {
+                                        finishMergedAssignmentsCallback(merged, firstError.get(), callback);
+                                    }
+                                });
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    if (callback != null) callback.onError(e.getMessage());
+                });
+    }
+
+    private void finishMergedAssignmentsCallback(List<Assignment> merged, String error,
+                                                 DataCallback<List<Assignment>> callback) {
+        if (error != null && merged.isEmpty()) {
+            callback.onError(error);
+            return;
+        }
+        List<Assignment> result;
+        synchronized (merged) {
+            result = new ArrayList<>(merged);
+        }
+        MockDataManager.sortAssignmentsByDueDate(result);
+        callback.onSuccess(result);
+    }
+
+    public void scheduleAssignmentReminder(Reminder reminder, DataCallback<Void> callback) {
+        if (AppConfig.DEMO_MODE) {
+            MockDataManager.getInstance().scheduleAssignmentReminder(reminder, callback);
+            return;
+        }
+        if (reminder == null || reminder.getReminderTime() <= System.currentTimeMillis()) {
+            if (callback != null) callback.onError("Reminder time must be in the future");
+            return;
+        }
+
+        String reminderId = reminder.getReminderId();
+        if (reminderId == null || reminderId.trim().isEmpty()) {
+            reminderId = firebaseFirestore.collection(Constants.COLLECTION_REMINDERS).document().getId();
+            reminder.setReminderId(reminderId);
+        }
+        if (reminder.getStudentId() == null || reminder.getStudentId().trim().isEmpty()) {
+            reminder.setStudentId(getCurrentUserId());
+        }
+        reminder.setStatus(Constants.REMINDER_STATUS_PENDING);
+        if (reminder.getCreatedAt() <= 0) {
+            reminder.setCreatedAt(System.currentTimeMillis());
+        }
+
+        firebaseFirestore.collection(Constants.COLLECTION_REMINDERS)
+                .document(reminderId)
+                .set(reminder)
+                .addOnSuccessListener(aVoid -> {
+                    if (callback != null) callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    if (callback != null) callback.onError(e.getMessage());
+                });
+    }
+
     public void getAssignmentById(String assignmentId, DataCallback<Assignment> callback) {
         if (AppConfig.DEMO_MODE) {
             MockDataManager.getInstance().getAssignmentById(assignmentId, callback);
@@ -1090,6 +1236,62 @@ public class FirebaseRepository {
                 })
                 .addOnFailureListener(e -> {
                     if (callback != null) callback.onError(e.getMessage());
+                });
+    }
+
+    // ======================== Private Direct Messaging ========================
+
+    public void sendDirectMessage(DirectMessage message, DataCallback<Void> callback) {
+        if (AppConfig.DEMO_MODE) {
+            MockDataManager.getInstance().sendDirectMessage(message, callback);
+            return;
+        }
+
+        String messageId = message.getMessageId();
+        if (messageId == null || messageId.isEmpty()) {
+            messageId = firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES).document().getId();
+            message.setMessageId(messageId);
+        }
+        if (message.getTimestamp() == 0) {
+            message.setTimestamp(System.currentTimeMillis());
+        }
+
+        firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES)
+                .document(messageId)
+                .set(message)
+                .addOnSuccessListener(aVoid -> {
+                    if (callback != null) callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    if (callback != null) callback.onError(e.getMessage());
+                });
+    }
+
+    public ListenerRegistration listenToDirectMessages(String threadId, DataCallback<List<DirectMessage>> callback) {
+        if (AppConfig.DEMO_MODE) {
+            return MockDataManager.getInstance().listenToDirectMessages(threadId, callback);
+        }
+
+        // Filter by threadId in Firestore and sort ascending by timestamp client-side
+        // so real-time chat works reliably without requiring a manual composite index.
+        return firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES)
+                .whereEqualTo(Constants.FIELD_THREAD_ID, threadId)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        if (callback != null) callback.onError(error.getMessage());
+                        return;
+                    }
+                    List<DirectMessage> messages = new ArrayList<>();
+                    if (snapshots != null) {
+                        for (QueryDocumentSnapshot doc : snapshots) {
+                            DirectMessage msg = doc.toObject(DirectMessage.class);
+                            if (msg != null) {
+                                messages.add(msg);
+                            }
+                        }
+                    }
+                    messages.sort(Comparator.comparingLong(DirectMessage::getTimestamp));
+                    if (callback != null) callback.onSuccess(messages);
                 });
     }
 
