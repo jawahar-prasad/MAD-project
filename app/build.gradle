@@ -53,6 +53,7 @@ dependencies {
     implementation 'androidx.cardview:cardview:1.0.0'
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
     implementation 'androidx.work:work-runtime:2.9.1'
+    implementation 'com.google.guava:guava:32.0.1-android'
 
     // Firebase
     implementation platform('com.google.firebase:firebase-bom:33.1.2')

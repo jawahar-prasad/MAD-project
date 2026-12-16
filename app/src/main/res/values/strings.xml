@@ -79,4 +79,20 @@
     <string name="upcoming_assignments">Upcoming Assignments</string>
     <string name="recent_announcements">Recent Announcements</string>
     <string name="about_text">ClassConnect v1.0\nSmart Classroom &amp; Learning Management System\n\nBuilt with Java, Firebase &amp; Material Design</string>
+
+    <!-- Assignment Reminders -->
+    <string name="reminders_title">Assignment Reminders</string>
+    <string name="reminders_subtitle">Tap an assignment to schedule an email &amp; local reminder</string>
+    <string name="reminders_profile_title">Assignment Reminders</string>
+    <string name="reminders_profile_desc">Schedule email and notification alerts before assignment deadlines</string>
+    <string name="reminders_open_action">Reminders</string>
+    <string name="reminders_empty">No assignments found across your enrolled classrooms.</string>
+    <string name="reminder_select_time_title">Select Reminder Time</string>
+    <string name="reminder_done_button">Done</string>
+    <string name="reminder_error_past_time">Please select a date and time strictly in the future.</string>
+    <string name="reminder_scheduled_success">Reminder scheduled for %1$s</string>
+    <string name="reminder_channel_id">assignment_reminders</string>
+    <string name="reminder_channel_name">Assignment Reminders</string>
+    <string name="reminder_channel_desc">Local fallback alerts for scheduled assignment reminders</string>
+    <string name="reminder_permission_denied">Notification permission denied. Your email reminder is saved, but local alerts will not show.</string>
 </resources>
