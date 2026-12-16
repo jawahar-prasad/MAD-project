@@ -10,24 +10,33 @@ import com.example.classconnect.data.model.Announcement;
 import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Classroom;
 import com.example.classconnect.data.model.ClassroomMember;
+import com.example.classconnect.data.model.DirectMessage;
 import com.example.classconnect.data.model.LearningMaterial;
+import com.example.classconnect.data.model.Reminder;
 import com.example.classconnect.data.model.Submission;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.utils.AppConfig;
 import com.example.classconnect.utils.Constants;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Thread-safe data manager providing offline mock capabilities and local JSON persistence
@@ -51,6 +60,9 @@ public class MockDataManager {
     private final Map<String, Submission> submissions = new ConcurrentHashMap<>();
     private final Map<String, Announcement> announcements = new ConcurrentHashMap<>();
     private final Map<String, LearningMaterial> materials = new ConcurrentHashMap<>();
+    private final Map<String, DirectMessage> directMessages = new ConcurrentHashMap<>();
+    private final Map<String, Reminder> reminders = new ConcurrentHashMap<>();
+    private final Map<String, List<FirebaseRepository.DataCallback<List<DirectMessage>>>> messageListeners = new ConcurrentHashMap<>();
 
     private String currentUserId = null;
 
@@ -66,6 +78,8 @@ public class MockDataManager {
         public Map<String, Submission> submissions;
         public Map<String, Announcement> announcements;
         public Map<String, LearningMaterial> materials;
+        public Map<String, DirectMessage> directMessages;
+        public Map<String, Reminder> reminders;
     }
 
     private MockDataManager() {
@@ -289,6 +303,32 @@ public class MockDataManager {
         );
         materials.put(mat1.getMaterialId(), mat1);
         materials.put(mat2.getMaterialId(), mat2);
+
+        // 8. Private Direct Messages (seeded sample 1-on-1 thread in CS401)
+        String sampleThreadId = DirectMessage.buildThreadId(
+                "class_cs401", studentArjun.getUserId(), teacherPriya.getUserId());
+        DirectMessage dm1 = new DirectMessage(
+                "dm_001",
+                sampleThreadId,
+                "class_cs401",
+                studentArjun.getUserId(),
+                studentArjun.getFullName(),
+                teacherPriya.getUserId(),
+                "Hello Professor, should we include unit tests in Lab 1?",
+                now - (day * 2)
+        );
+        DirectMessage dm2 = new DirectMessage(
+                "dm_002",
+                sampleThreadId,
+                "class_cs401",
+                teacherPriya.getUserId(),
+                teacherPriya.getFullName(),
+                studentArjun.getUserId(),
+                "Hi Arjun! Unit tests are optional for Lab 1, focus on ViewBinding and Material 3 polish.",
+                now - (day * 2) + 900000L
+        );
+        directMessages.put(dm1.getMessageId(), dm1);
+        directMessages.put(dm2.getMessageId(), dm2);
     }
 
     private void saveStateToDisk() {
@@ -305,6 +345,8 @@ public class MockDataManager {
                     data.submissions = new HashMap<>(submissions);
                     data.announcements = new HashMap<>(announcements);
                     data.materials = new HashMap<>(materials);
+                    data.directMessages = new HashMap<>(directMessages);
+                    data.reminders = new HashMap<>(reminders);
 
                     Gson gson = new GsonBuilder().setPrettyPrinting().create();
                     String json = gson.toJson(data);
@@ -342,6 +384,8 @@ public class MockDataManager {
                 submissions.clear();
                 announcements.clear();
                 materials.clear();
+                directMessages.clear();
+                reminders.clear();
 
                 if (data.users != null) users.putAll(data.users);
                 if (data.passwords != null) passwords.putAll(data.passwords);
@@ -351,6 +395,8 @@ public class MockDataManager {
                 if (data.submissions != null) submissions.putAll(data.submissions);
                 if (data.announcements != null) announcements.putAll(data.announcements);
                 if (data.materials != null) materials.putAll(data.materials);
+                if (data.directMessages != null) directMessages.putAll(data.directMessages);
+                if (data.reminders != null) reminders.putAll(data.reminders);
                 Log.d(TAG, "Demo state loaded from disk with " + classrooms.size() + " classrooms.");
             } else {
                 seedInitialData();
@@ -372,6 +418,8 @@ public class MockDataManager {
         submissions.clear();
         announcements.clear();
         materials.clear();
+        directMessages.clear();
+        reminders.clear();
         this.currentUserId = null;
 
         seedInitialData();
@@ -474,7 +522,12 @@ public class MockDataManager {
             if (u != null && updates != null) {
                 if (updates.containsKey("fullName")) u.setFullName((String) updates.get("fullName"));
                 if (updates.containsKey("name")) u.setName((String) updates.get("name"));
-                if (updates.containsKey("profileImageUrl")) u.setProfileImageUrl((String) updates.get("profileImageUrl"));
+                if (updates.containsKey(Constants.FIELD_PROFILE_PIC_URL)) {
+                    u.setProfilePicUrl((String) updates.get(Constants.FIELD_PROFILE_PIC_URL));
+                }
+                if (updates.containsKey("profileImageUrl")) {
+                    u.setProfileImageUrl((String) updates.get("profileImageUrl"));
+                }
                 saveStateToDisk();
             }
             if (callback != null) callback.onSuccess(null);
@@ -652,6 +705,76 @@ public class MockDataManager {
         });
     }
 
+    /**
+     * Sorts assignments with positive due dates ascending first, followed by undated/non-positive
+     * due dates, tie-breaking by creation time descending.
+     */
+    static void sortAssignmentsByDueDate(List<Assignment> list) {
+        list.sort((a1, a2) -> {
+            long d1 = a1.getDueDate();
+            long d2 = a2.getDueDate();
+            boolean pos1 = d1 > 0;
+            boolean pos2 = d2 > 0;
+            if (pos1 != pos2) {
+                return pos1 ? -1 : 1;
+            }
+            if (pos1) {
+                int dueCmp = Long.compare(d1, d2);
+                if (dueCmp != 0) {
+                    return dueCmp;
+                }
+            }
+            return Long.compare(a2.getCreatedAt(), a1.getCreatedAt());
+        });
+    }
+
+    public void getAllAssignmentsForStudent(String studentId, FirebaseRepository.DataCallback<List<Assignment>> callback) {
+        post(() -> {
+            Set<String> enrolledClassroomIds = new HashSet<>();
+            for (ClassroomMember m : members.values()) {
+                if (studentId != null && studentId.equals(m.getStudentId())
+                        && "active".equalsIgnoreCase(m.getStatus())
+                        && m.getClassroomId() != null) {
+                    enrolledClassroomIds.add(m.getClassroomId());
+                }
+            }
+
+            List<Assignment> result = new ArrayList<>();
+            for (Assignment a : assignments.values()) {
+                if (a.getClassroomId() != null && enrolledClassroomIds.contains(a.getClassroomId())) {
+                    result.add(a);
+                }
+            }
+            sortAssignmentsByDueDate(result);
+            if (callback != null) callback.onSuccess(result);
+        });
+    }
+
+    public void scheduleAssignmentReminder(Reminder reminder, FirebaseRepository.DataCallback<Void> callback) {
+        post(() -> {
+            if (reminder == null) {
+                if (callback != null) callback.onError("Reminder is required");
+                return;
+            }
+            if (reminder.getReminderTime() <= System.currentTimeMillis()) {
+                if (callback != null) callback.onError("Reminder time must be in the future");
+                return;
+            }
+            if (reminder.getReminderId() == null || reminder.getReminderId().trim().isEmpty()) {
+                reminder.setReminderId("rem_" + UUID.randomUUID().toString().substring(0, 8));
+            }
+            if (reminder.getStatus() == null || reminder.getStatus().trim().isEmpty()) {
+                reminder.setStatus(Constants.REMINDER_STATUS_PENDING);
+            }
+            if (reminder.getCreatedAt() <= 0) {
+                reminder.setCreatedAt(System.currentTimeMillis());
+            }
+            reminders.put(reminder.getReminderId(), reminder);
+            saveStateToDisk();
+            if (callback != null) callback.onSuccess(null);
+        });
+    }
+
     public void getAssignmentById(String assignmentId, FirebaseRepository.DataCallback<Assignment> callback) {
         post(() -> {
             Assignment a = assignments.get(assignmentId);
@@ -806,10 +929,95 @@ public class MockDataManager {
         });
     }
 
+    // ======================== Private Direct Messaging ========================
+
+    public void sendDirectMessage(DirectMessage message, FirebaseRepository.DataCallback<Void> callback) {
+        post(() -> {
+            if (message.getMessageId() == null || message.getMessageId().isEmpty()) {
+                message.setMessageId("dm_" + UUID.randomUUID().toString().substring(0, 8));
+            }
+            if (message.getTimestamp() == 0) {
+                message.setTimestamp(System.currentTimeMillis());
+            }
+            directMessages.put(message.getMessageId(), message);
+            saveStateToDisk();
+            notifyMessageListeners(message.getThreadId());
+            if (callback != null) callback.onSuccess(null);
+        });
+    }
+
+    public ListenerRegistration listenToDirectMessages(String threadId,
+                                                       FirebaseRepository.DataCallback<List<DirectMessage>> callback) {
+        if (threadId == null || callback == null) {
+            return () -> {};
+        }
+        List<FirebaseRepository.DataCallback<List<DirectMessage>>> list =
+                messageListeners.computeIfAbsent(threadId, k -> new CopyOnWriteArrayList<>());
+        list.add(callback);
+
+        post(() -> callback.onSuccess(getSortedThreadMessages(threadId)));
+
+        return () -> {
+            List<FirebaseRepository.DataCallback<List<DirectMessage>>> listeners = messageListeners.get(threadId);
+            if (listeners != null) {
+                listeners.remove(callback);
+            }
+        };
+    }
+
+    private List<DirectMessage> getSortedThreadMessages(String threadId) {
+        List<DirectMessage> result = new ArrayList<>();
+        for (DirectMessage msg : directMessages.values()) {
+            if (threadId != null && threadId.equals(msg.getThreadId())) {
+                result.add(msg);
+            }
+        }
+        result.sort(Comparator.comparingLong(DirectMessage::getTimestamp));
+        return result;
+    }
+
+    private void notifyMessageListeners(String threadId) {
+        if (threadId == null) return;
+        List<FirebaseRepository.DataCallback<List<DirectMessage>>> listeners = messageListeners.get(threadId);
+        if (listeners == null || listeners.isEmpty()) return;
+        List<DirectMessage> snapshot = getSortedThreadMessages(threadId);
+        for (FirebaseRepository.DataCallback<List<DirectMessage>> cb : listeners) {
+            cb.onSuccess(new ArrayList<>(snapshot));
+        }
+    }
+
     // ======================== File Storage ========================
 
     public void uploadFile(Uri fileUri, String storagePath, FirebaseRepository.DataCallback<String> callback) {
         post(() -> {
+            if (fileUri != null && appContext != null
+                    && storagePath != null && storagePath.startsWith(Constants.STORAGE_PROFILE_PICTURES)) {
+                try (InputStream in = appContext.getContentResolver().openInputStream(fileUri)) {
+                    if (in != null) {
+                        File dir = new File(appContext.getFilesDir(), Constants.STORAGE_PROFILE_PICTURES);
+                        if (!dir.exists()) {
+                            dir.mkdirs();
+                        }
+                        String sanitizedName = storagePath.replace(Constants.STORAGE_PROFILE_PICTURES + "/", "")
+                                .replace("/", "_");
+                        File outFile = new File(dir, sanitizedName);
+                        try (FileOutputStream out = new FileOutputStream(outFile)) {
+                            byte[] buffer = new byte[4096];
+                            int len;
+                            while ((len = in.read(buffer)) != -1) {
+                                out.write(buffer, 0, len);
+                            }
+                        }
+                        if (callback != null) callback.onSuccess(Uri.fromFile(outFile).toString());
+                        return;
+                    }
+                } catch (Exception e) {
+                    Log.w(TAG, "Demo profile copy fallback: " + e.getMessage());
+                }
+                if (callback != null) callback.onSuccess(fileUri.toString());
+                return;
+            }
+
             String fakeFileName = fileUri != null && fileUri.getLastPathSegment() != null
                     ? fileUri.getLastPathSegment()
                     : "document_" + UUID.randomUUID().toString().substring(0, 6) + ".pdf";
