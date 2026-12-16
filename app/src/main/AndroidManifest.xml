@@ -42,6 +42,9 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.classroom.ClassroomDetailActivity" />
         <activity
+            android:name=".ui.classroom.PrivateChatActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.assignment.CreateAssignmentActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.assignment.AssignmentDetailActivity" />
@@ -53,6 +56,9 @@
             android:name=".ui.materials.UploadMaterialActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.profile.ProfileActivity" />
+        <activity
+            android:name=".ui.reminder.ReminderAssignmentListActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.announcement.CreateAnnouncementActivity"
             android:windowSoftInputMode="adjustResize" />
