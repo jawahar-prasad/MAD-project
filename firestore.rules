@@ -1,0 +1,644 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (ClassConnect - com.example.classconnect)
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (must match Firebase Auth UID)
+    // Fields (User.java POJO getters & fields):
+    //   - userId: string (required, immutable, == {userId})
+    //   - id: string (optional/POJO getter alias, immutable if present, == {userId})
+    //   - fullName: string (required, 1..100 chars)
+    //   - name: string (optional/POJO getter alias, 1..100 chars)
+    //   - email: string (required, immutable, valid email, <= 254 chars)
+    //   - role: string (required, immutable, 'student' | 'teacher')
+    //   - profileImageUrl: string (optional/nullable, '' or valid http(s) URL <= 2048 chars)
+    //   - profilePicUrl: string (optional/nullable, '' or valid http(s) URL <= 2048 chars)
+    //   - createdAt: int (required, immutable, >= 0)
+    //
+    // Collection: classrooms
+    // Document ID: {classroomId}
+    // Fields (Classroom.java POJO getters & fields):
+    //   - classroomId: string (required, immutable, == {classroomId})
+    //   - id: string (optional/POJO getter alias, immutable if present, == {classroomId})
+    //   - classroomName: string (required, 1..150 chars)
+    //   - name: string (optional/POJO getter alias, 1..150 chars)
+    //   - subject: string (required, 1..100 chars)
+    //   - section: string (optional/nullable, <= 50 chars)
+    //   - room: string (optional/nullable, <= 50 chars)
+    //   - description: string (optional/nullable, <= 1000 chars)
+    //   - teacherId: string (required, immutable, == creator UID)
+    //   - classroomCode: string (required, 4..20 chars)
+    //   - createdAt: int (required, immutable, >= 0)
+    //   - studentIds: list (optional, <= 200 strings)
+    //
+    // Collection: classroom_members
+    // Document ID: {membershipId}
+    // Fields (ClassroomMember.java):
+    //   - membershipId: string (required, immutable, == {membershipId})
+    //   - classroomId: string (required, immutable, <= 128 chars)
+    //   - studentId: string (required, immutable, <= 128 chars)
+    //   - status: string (required, 'active' | 'inactive' | 'removed')
+    //   - joinedAt: int (required, immutable, >= 0)
+    //
+    // Collection: assignments
+    // Document ID: {assignmentId}
+    // Fields (Assignment.java POJO getters & fields):
+    //   - assignmentId: string (required, immutable, == {assignmentId})
+    //   - id: string (optional/POJO getter alias, immutable if present, == {assignmentId})
+    //   - classroomId: string (required, immutable, <= 128 chars)
+    //   - teacherId: string (required, immutable, <= 128 chars)
+    //   - title: string (required, 1..200 chars)
+    //   - instructions: string (required, 1..5000 chars)
+    //   - attachmentUrls: list (optional, <= 5 http(s) URLs)
+    //   - totalMarks: int (required, 1..10000)
+    //   - dueDate: int (required, >= 0)
+    //   - createdAt: int (required, immutable, >= 0)
+    //
+    // Collection: submissions
+    // Document ID: {submissionId}
+    // Fields (Submission.java POJO getters & fields):
+    //   - submissionId: string (required, immutable, == {submissionId})
+    //   - id: string (optional/POJO getter alias, immutable if present, == {submissionId})
+    //   - assignmentId: string (required, immutable, <= 128 chars)
+    //   - studentId: string (required, immutable, <= 128 chars)
+    //   - attachmentUrls: list (required, 0..5 http(s) URLs)
+    //   - submittedAt: int (required, > 0)
+    //   - submissionStatus: string (required, 'submitted' | 'TURNED_IN_LATE' | 'graded' | 'returned' | 'missing')
+    //   - marks: int (required, -1..10000; students may only write -1 or 0)
+    //   - marksObtained: int (optional/POJO getter alias, -1..10000)
+    //   - feedback: string (optional/nullable, <= 2000 chars; students may only write '')
+    //   - gradedAt: int (required, >= 0; students may only write 0)
+    //
+    // Collection: announcements
+    // Document ID: {announcementId}
+    // Fields (Announcement.java POJO getters & fields):
+    //   - announcementId: string (required, immutable, == {announcementId})
+    //   - id: string (optional/POJO getter alias, immutable if present, == {announcementId})
+    //   - classroomId: string (required, immutable, <= 128 chars)
+    //   - teacherId: string (required, immutable, <= 128 chars)
+    //   - title: string (required, 1..200 chars)
+    //   - message: string (required, 1..5000 chars)
+    //   - createdAt: int (required, immutable, >= 0)
+    //
+    // Collection: learning_materials
+    // Document ID: {materialId}
+    // Fields (LearningMaterial.java POJO getters & fields):
+    //   - materialId: string (required, immutable, == {materialId})
+    //   - id: string (optional/POJO getter alias, immutable if present, == {materialId})
+    //   - classroomId: string (required, immutable, <= 128 chars)
+    //   - teacherId: string (required, immutable, <= 128 chars)
+    //   - uploadedBy: string (optional/POJO getter alias, immutable if present, == teacherId)
+    //   - title: string (required, 1..200 chars)
+    //   - description: string (optional/nullable, <= 2000 chars)
+    //   - fileUrl: string (required, valid http(s) URL <= 2048 chars)
+    //   - fileType: string (optional/nullable, <= 100 chars)
+    //   - uploadedAt: int (required, immutable, >= 0)
+    //
+    // Collection: direct_messages
+    // Document ID: {messageId}
+    // Fields (DirectMessage.java):
+    //   - messageId: string (required, immutable, == {messageId})
+    //   - threadId: string (required, 1..400 chars)
+    //   - classroomId: string (optional/nullable, <= 128 chars)
+    //   - senderId: string (required, immutable, == request.auth.uid)
+    //   - senderName: string (optional/nullable, <= 100 chars)
+    //   - receiverId: string (required, immutable, != senderId, <= 128 chars)
+    //   - text: string (required, 1..2000 chars)
+    //   - timestamp: int (required, > 0)
+    //
+    // Collection: reminders
+    // Document ID: {reminderId}
+    // Fields (Reminder.java & functions/index.js):
+    //   - reminderId: string (required, immutable, == {reminderId})
+    //   - studentId: string (required, immutable, == request.auth.uid)
+    //   - studentEmail: string (required, immutable, valid email <= 254 chars)
+    //   - studentName: string (required, immutable, 1..100 chars)
+    //   - assignmentId: string (required, immutable, <= 128 chars)
+    //   - assignmentTitle: string (required, immutable, 1..200 chars)
+    //   - classroomId: string (required, immutable, <= 128 chars)
+    //   - classroomName: string (required, immutable, <= 150 chars)
+    //   - dueDate: int (required, immutable, >= 0)
+    //   - reminderTime: int (required, immutable, > 0)
+    //   - status: string (required, 'pending' | 'sent' | 'cancelled'; clients may only create 'pending' and transition 'pending' -> 'cancelled')
+    //   - createdAt: int (required, immutable, > 0)
+    //   - sentAt: int (required, immutable for clients, >= 0; clients must create with 0)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function userDocExists() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isStudent() {
+      return userDocExists() && getUserRole() == 'student';
+    }
+
+    function isTeacher() {
+      return userDocExists() && getUserRole() == 'teacher';
+    }
+
+    function isClassroomTeacher(classroomId) {
+      return isAuthenticated() &&
+             classroomId is string &&
+             exists(/databases/$(database)/documents/classrooms/$(classroomId)) &&
+             get(/databases/$(database)/documents/classrooms/$(classroomId)).data.teacherId == request.auth.uid;
+    }
+
+    function isAssignmentTeacher(assignmentId) {
+      return isAuthenticated() &&
+             assignmentId is string &&
+             exists(/databases/$(database)/documents/assignments/$(assignmentId)) &&
+             isClassroomTeacher(get(/databases/$(database)/documents/assignments/$(assignmentId)).data.classroomId);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalNullableString(data, field, maxLen) {
+      return !(field in data) ||
+             data[field] == null ||
+             (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 2048 &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isOptionalNullableUrl(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] == "" ||
+             isValidUrl(data[field]);
+    }
+
+    function isValidUrlList(urls) {
+      return urls is list &&
+             urls.size() <= 5 &&
+             (urls.size() < 1 || isValidUrl(urls[0])) &&
+             (urls.size() < 2 || isValidUrl(urls[1])) &&
+             (urls.size() < 3 || isValidUrl(urls[2])) &&
+             (urls.size() < 4 || isValidUrl(urls[3])) &&
+             (urls.size() < 5 || isValidUrl(urls[4]));
+    }
+
+    function isValidStudentIdList(studentIds) {
+      return studentIds is list &&
+             studentIds.size() <= 200 &&
+             (studentIds.size() < 1 || isNonEmptyString(studentIds[0], 1, 128)) &&
+             (studentIds.size() < 2 || isNonEmptyString(studentIds[1], 1, 128)) &&
+             (studentIds.size() < 3 || isNonEmptyString(studentIds[2], 1, 128));
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidUser(data, docId) {
+      return hasRequiredFields(['userId', 'fullName', 'email', 'role', 'createdAt']) &&
+             hasOnlyAllowedFields([
+               'userId', 'id', 'fullName', 'name', 'email', 'role',
+               'profileImageUrl', 'profilePicUrl', 'createdAt'
+             ]) &&
+             isNonEmptyString(data.userId, 1, 128) &&
+             data.userId == docId &&
+             (!('id' in data) || data.id == null || data.id == docId) &&
+             isNonEmptyString(data.fullName, 1, 100) &&
+             (!('name' in data) || data.name == null || isNonEmptyString(data.name, 1, 100)) &&
+             isValidEmail(data.email) &&
+             data.role in ['student', 'teacher'] &&
+             isOptionalNullableUrl(data, 'profileImageUrl') &&
+             isOptionalNullableUrl(data, 'profilePicUrl') &&
+             data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function isValidClassroom(data, docId) {
+      return hasRequiredFields([
+               'classroomId', 'classroomName', 'subject', 'teacherId',
+               'classroomCode', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'classroomId', 'id', 'classroomName', 'name', 'subject',
+               'section', 'room', 'description', 'teacherId',
+               'classroomCode', 'createdAt', 'studentIds'
+             ]) &&
+             isNonEmptyString(data.classroomId, 1, 128) &&
+             data.classroomId == docId &&
+             (!('id' in data) || data.id == null || data.id == docId) &&
+             isNonEmptyString(data.classroomName, 1, 150) &&
+             (!('name' in data) || data.name == null || isNonEmptyString(data.name, 1, 150)) &&
+             isNonEmptyString(data.subject, 1, 100) &&
+             isOptionalNullableString(data, 'section', 50) &&
+             isOptionalNullableString(data, 'room', 50) &&
+             isOptionalNullableString(data, 'description', 1000) &&
+             isNonEmptyString(data.teacherId, 1, 128) &&
+             isNonEmptyString(data.classroomCode, 4, 20) &&
+             data.createdAt is int && data.createdAt >= 0 &&
+             (!('studentIds' in data) || data.studentIds == null || isValidStudentIdList(data.studentIds));
+    }
+
+    function isValidClassroomMember(data, docId) {
+      return hasRequiredFields([
+               'membershipId', 'classroomId', 'studentId', 'status', 'joinedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'membershipId', 'classroomId', 'studentId', 'status', 'joinedAt'
+             ]) &&
+             isNonEmptyString(data.membershipId, 1, 128) &&
+             data.membershipId == docId &&
+             isNonEmptyString(data.classroomId, 1, 128) &&
+             isNonEmptyString(data.studentId, 1, 128) &&
+             data.status in ['active', 'inactive', 'removed'] &&
+             data.joinedAt is int && data.joinedAt >= 0;
+    }
+
+    function isValidAssignment(data, docId) {
+      return hasRequiredFields([
+               'assignmentId', 'classroomId', 'teacherId', 'title',
+               'instructions', 'totalMarks', 'dueDate', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'assignmentId', 'id', 'classroomId', 'teacherId', 'title',
+               'instructions', 'attachmentUrls', 'totalMarks', 'dueDate', 'createdAt'
+             ]) &&
+             isNonEmptyString(data.assignmentId, 1, 128) &&
+             data.assignmentId == docId &&
+             (!('id' in data) || data.id == null || data.id == docId) &&
+             isNonEmptyString(data.classroomId, 1, 128) &&
+             isNonEmptyString(data.teacherId, 1, 128) &&
+             isNonEmptyString(data.title, 1, 200) &&
+             isNonEmptyString(data.instructions, 1, 5000) &&
+             (!('attachmentUrls' in data) || data.attachmentUrls == null || isValidUrlList(data.attachmentUrls)) &&
+             data.totalMarks is int && data.totalMarks > 0 && data.totalMarks <= 10000 &&
+             data.dueDate is int && data.dueDate >= 0 &&
+             data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function isValidSubmission(data, docId) {
+      return hasRequiredFields([
+               'submissionId', 'assignmentId', 'studentId', 'attachmentUrls',
+               'submittedAt', 'submissionStatus', 'marks', 'gradedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'submissionId', 'id', 'assignmentId', 'studentId', 'attachmentUrls',
+               'submittedAt', 'submissionStatus', 'marks', 'marksObtained',
+               'feedback', 'gradedAt'
+             ]) &&
+             isNonEmptyString(data.submissionId, 1, 128) &&
+             data.submissionId == docId &&
+             (!('id' in data) || data.id == null || data.id == docId) &&
+             isNonEmptyString(data.assignmentId, 1, 128) &&
+             isNonEmptyString(data.studentId, 1, 128) &&
+             isValidUrlList(data.attachmentUrls) &&
+             data.submittedAt is int && data.submittedAt > 0 &&
+             data.submissionStatus in ['submitted', 'TURNED_IN_LATE', 'graded', 'returned', 'missing'] &&
+             data.marks is int && data.marks >= -1 && data.marks <= 10000 &&
+             (!('marksObtained' in data) || (data.marksObtained is int && data.marksObtained >= -1 && data.marksObtained <= 10000)) &&
+             isOptionalNullableString(data, 'feedback', 2000) &&
+             data.gradedAt is int && data.gradedAt >= 0;
+    }
+
+    function isValidAnnouncement(data, docId) {
+      return hasRequiredFields([
+               'announcementId', 'classroomId', 'teacherId', 'title',
+               'message', 'createdAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'announcementId', 'id', 'classroomId', 'teacherId',
+               'title', 'message', 'createdAt'
+             ]) &&
+             isNonEmptyString(data.announcementId, 1, 128) &&
+             data.announcementId == docId &&
+             (!('id' in data) || data.id == null || data.id == docId) &&
+             isNonEmptyString(data.classroomId, 1, 128) &&
+             isNonEmptyString(data.teacherId, 1, 128) &&
+             isNonEmptyString(data.title, 1, 200) &&
+             isNonEmptyString(data.message, 1, 5000) &&
+             data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function isValidLearningMaterial(data, docId) {
+      return hasRequiredFields([
+               'materialId', 'classroomId', 'teacherId', 'title',
+               'fileUrl', 'uploadedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'materialId', 'id', 'classroomId', 'teacherId', 'uploadedBy',
+               'title', 'description', 'fileUrl', 'fileType', 'uploadedAt'
+             ]) &&
+             isNonEmptyString(data.materialId, 1, 128) &&
+             data.materialId == docId &&
+             (!('id' in data) || data.id == null || data.id == docId) &&
+             isNonEmptyString(data.classroomId, 1, 128) &&
+             isNonEmptyString(data.teacherId, 1, 128) &&
+             (!('uploadedBy' in data) || data.uploadedBy == null || data.uploadedBy == data.teacherId) &&
+             isNonEmptyString(data.title, 1, 200) &&
+             isOptionalNullableString(data, 'description', 2000) &&
+             isValidUrl(data.fileUrl) &&
+             isOptionalNullableString(data, 'fileType', 100) &&
+             data.uploadedAt is int && data.uploadedAt >= 0;
+    }
+
+    function isValidDirectMessage(data, docId) {
+      return hasRequiredFields([
+               'messageId', 'threadId', 'senderId', 'receiverId', 'text', 'timestamp'
+             ]) &&
+             hasOnlyAllowedFields([
+               'messageId', 'threadId', 'classroomId', 'senderId',
+               'senderName', 'receiverId', 'text', 'timestamp'
+             ]) &&
+             isNonEmptyString(data.messageId, 1, 128) &&
+             data.messageId == docId &&
+             isNonEmptyString(data.threadId, 1, 400) &&
+             isOptionalNullableString(data, 'classroomId', 128) &&
+             isNonEmptyString(data.senderId, 1, 128) &&
+             isOptionalNullableString(data, 'senderName', 100) &&
+             isNonEmptyString(data.receiverId, 1, 128) &&
+             data.receiverId != data.senderId &&
+             isNonEmptyString(data.text, 1, 2000) &&
+             data.timestamp is int && data.timestamp > 0;
+    }
+
+    function isValidReminder(data, docId) {
+      return hasRequiredFields([
+               'reminderId', 'studentId', 'studentEmail', 'studentName',
+               'assignmentId', 'assignmentTitle', 'classroomId', 'classroomName',
+               'dueDate', 'reminderTime', 'status', 'createdAt', 'sentAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'reminderId', 'studentId', 'studentEmail', 'studentName',
+               'assignmentId', 'assignmentTitle', 'classroomId', 'classroomName',
+               'dueDate', 'reminderTime', 'status', 'createdAt', 'sentAt'
+             ]) &&
+             isNonEmptyString(data.reminderId, 1, 128) &&
+             data.reminderId == docId &&
+             isNonEmptyString(data.studentId, 1, 128) &&
+             isValidEmail(data.studentEmail) &&
+             isNonEmptyString(data.studentName, 1, 100) &&
+             isNonEmptyString(data.assignmentId, 1, 128) &&
+             isNonEmptyString(data.assignmentTitle, 1, 200) &&
+             isNonEmptyString(data.classroomId, 1, 128) &&
+             data.classroomName is string && data.classroomName.size() <= 150 &&
+             data.dueDate is int && data.dueDate >= 0 &&
+             data.reminderTime is int && data.reminderTime > 0 &&
+             data.status in ['pending', 'sent', 'cancelled'] &&
+             data.createdAt is int && data.createdAt > 0 &&
+             data.sentAt is int && data.sentAt >= 0;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Users contain PII (email); restrict reads strictly to the account owner.
+    // Prevent role self-escalation and email/uid tampering on update.
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidUser(request.resource.data, userId) &&
+                       areImmutableFieldsUnchanged(['userId', 'id', 'role', 'email', 'createdAt']);
+
+      allow delete: if false;
+    }
+
+    // Classrooms: readable by authenticated users (needed for join-by-code lookup);
+    // only teachers can create classrooms for themselves and modify/delete their own.
+    match /classrooms/{classroomId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTeacher() &&
+                       isValidClassroom(request.resource.data, classroomId) &&
+                       request.resource.data.teacherId == request.auth.uid;
+
+      allow update: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isValidClassroom(request.resource.data, classroomId) &&
+                       areImmutableFieldsUnchanged(['classroomId', 'id', 'teacherId', 'createdAt']);
+
+      allow delete: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid;
+    }
+
+    // Classroom memberships: students enroll themselves as 'active' into existing classrooms.
+    match /classroom_members/{membershipId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isStudent() &&
+                       isValidClassroomMember(request.resource.data, membershipId) &&
+                       request.resource.data.studentId == request.auth.uid &&
+                       request.resource.data.status == 'active' &&
+                       exists(/databases/$(database)/documents/classrooms/$(request.resource.data.classroomId));
+
+      allow update: if isAuthenticated() &&
+                       isValidClassroomMember(request.resource.data, membershipId) &&
+                       areImmutableFieldsUnchanged(['membershipId', 'classroomId', 'studentId', 'joinedAt']) &&
+                       (
+                         (isStudent() && resource.data.studentId == request.auth.uid &&
+                          request.resource.data.status in ['active', 'inactive']) ||
+                         isClassroomTeacher(resource.data.classroomId)
+                       );
+
+      allow delete: if isAuthenticated() &&
+                       (resource.data.studentId == request.auth.uid ||
+                        isClassroomTeacher(resource.data.classroomId));
+    }
+
+    // Assignments: readable by authenticated users; only the classroom's teacher can manage.
+    match /assignments/{assignmentId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTeacher() &&
+                       isValidAssignment(request.resource.data, assignmentId) &&
+                       request.resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(request.resource.data.classroomId);
+
+      allow update: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(resource.data.classroomId) &&
+                       isValidAssignment(request.resource.data, assignmentId) &&
+                       areImmutableFieldsUnchanged(['assignmentId', 'id', 'classroomId', 'teacherId', 'createdAt']);
+
+      allow delete: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(resource.data.classroomId);
+    }
+
+    // Submissions: students read/create/update their own ungraded work (cannot set marks/feedback/gradedAt);
+    // the classroom's teacher reads submissions for their assignments and updates grades/feedback.
+    match /submissions/{submissionId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.studentId == request.auth.uid ||
+                      isAssignmentTeacher(resource.data.assignmentId));
+
+      allow create: if isStudent() &&
+                       isValidSubmission(request.resource.data, submissionId) &&
+                       request.resource.data.studentId == request.auth.uid &&
+                       request.resource.data.submissionStatus in ['submitted', 'TURNED_IN_LATE'] &&
+                       request.resource.data.marks in [-1, 0] &&
+                       (!('marksObtained' in request.resource.data) || request.resource.data.marksObtained in [-1, 0]) &&
+                       (!('feedback' in request.resource.data) || request.resource.data.feedback == null || request.resource.data.feedback == '') &&
+                       request.resource.data.gradedAt == 0 &&
+                       exists(/databases/$(database)/documents/assignments/$(request.resource.data.assignmentId));
+
+      allow update: if isAuthenticated() &&
+                       isValidSubmission(request.resource.data, submissionId) &&
+                       (
+                         (
+                           isStudent() &&
+                           resource.data.studentId == request.auth.uid &&
+                           !(resource.data.submissionStatus in ['graded', 'returned']) &&
+                           request.resource.data.submissionStatus in ['submitted', 'TURNED_IN_LATE'] &&
+                           areImmutableFieldsUnchanged([
+                             'submissionId', 'id', 'assignmentId', 'studentId',
+                             'marks', 'marksObtained', 'feedback', 'gradedAt'
+                           ])
+                         ) ||
+                         (
+                           isTeacher() &&
+                           isAssignmentTeacher(resource.data.assignmentId) &&
+                           request.resource.data.submissionStatus in ['graded', 'returned'] &&
+                           request.resource.data.marks >= 0 &&
+                           request.resource.data.gradedAt > 0 &&
+                           areImmutableFieldsUnchanged([
+                             'submissionId', 'id', 'assignmentId', 'studentId',
+                             'attachmentUrls', 'submittedAt', 'marksObtained'
+                           ])
+                         )
+                       );
+
+      allow delete: if false;
+    }
+
+    // Announcements: readable by authenticated users; only the classroom's teacher can manage.
+    match /announcements/{announcementId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTeacher() &&
+                       isValidAnnouncement(request.resource.data, announcementId) &&
+                       request.resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(request.resource.data.classroomId);
+
+      allow update: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(resource.data.classroomId) &&
+                       isValidAnnouncement(request.resource.data, announcementId) &&
+                       areImmutableFieldsUnchanged(['announcementId', 'id', 'classroomId', 'teacherId', 'createdAt']);
+
+      allow delete: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(resource.data.classroomId);
+    }
+
+    // Learning Materials: readable by authenticated users; only the classroom's teacher can manage.
+    match /learning_materials/{materialId} {
+      allow read: if isAuthenticated();
+
+      allow create: if isTeacher() &&
+                       isValidLearningMaterial(request.resource.data, materialId) &&
+                       request.resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(request.resource.data.classroomId);
+
+      allow update: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(resource.data.classroomId) &&
+                       isValidLearningMaterial(request.resource.data, materialId) &&
+                       areImmutableFieldsUnchanged(['materialId', 'id', 'classroomId', 'teacherId', 'uploadedBy', 'uploadedAt']);
+
+      allow delete: if isTeacher() &&
+                       resource.data.teacherId == request.auth.uid &&
+                       isClassroomTeacher(resource.data.classroomId);
+    }
+
+    // Direct Messages: strictly private between sender and receiver.
+    match /direct_messages/{messageId} {
+      allow read: if isAuthenticated() &&
+                     (resource.data.senderId == request.auth.uid ||
+                      resource.data.receiverId == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+                       isValidDirectMessage(request.resource.data, messageId) &&
+                       request.resource.data.senderId == request.auth.uid;
+
+      allow update, delete: if false;
+    }
+
+    // Reminders: students create pending reminders for themselves, read only their own,
+    // and may only cancel a pending reminder. Only Admin SDK (Cloud Functions) marks 'sent'.
+    match /reminders/{reminderId} {
+      allow read: if isAuthenticated() &&
+                     resource.data.studentId == request.auth.uid;
+
+      allow create: if isStudent() &&
+                       isValidReminder(request.resource.data, reminderId) &&
+                       request.resource.data.studentId == request.auth.uid &&
+                       request.resource.data.status == 'pending' &&
+                       request.resource.data.sentAt == 0 &&
+                       request.resource.data.reminderTime > 0;
+
+      allow update: if isStudent() &&
+                       resource.data.studentId == request.auth.uid &&
+                       isValidReminder(request.resource.data, reminderId) &&
+                       resource.data.status == 'pending' &&
+                       request.resource.data.status == 'cancelled' &&
+                       areImmutableFieldsUnchanged([
+                         'reminderId', 'studentId', 'studentEmail', 'studentName',
+                         'assignmentId', 'assignmentTitle', 'classroomId', 'classroomName',
+                         'dueDate', 'reminderTime', 'createdAt', 'sentAt'
+                       ]);
+
+      allow delete: if false;
+    }
+
+    // Default-deny fallback for all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
