@@ -4,8 +4,10 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.classconnect.R;
 import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.databinding.ItemAssignmentBinding;
 import com.example.classconnect.utils.DateUtils;
@@ -38,8 +40,20 @@ public class AssignmentAdapter extends RecyclerView.Adapter<AssignmentAdapter.Vi
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         Assignment assignment = assignments.get(position);
         holder.binding.tvTitle.setText(assignment.getTitle());
-        holder.binding.tvDueDate.setText(DateUtils.formatDate(assignment.getDueDate()));
-        holder.binding.tvMarks.setText(assignment.getTotalMarks() + " marks");
+
+        long dueDate = assignment.getDueDate();
+        String formattedDue = DateUtils.formatDateTime(dueDate);
+        if (DateUtils.isOverdue(dueDate)) {
+            holder.binding.tvDueDate.setText("Past Due • " + formattedDue);
+            holder.binding.tvDueDate.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.error));
+        } else {
+            holder.binding.tvDueDate.setText("Due: " + formattedDue);
+            holder.binding.tvDueDate.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.text_secondary));
+        }
+
+        holder.binding.tvMarks.setText(assignment.getTotalMarks() + " pts");
         holder.itemView.setOnClickListener(v -> listener.onItemClick(assignment));
     }
 

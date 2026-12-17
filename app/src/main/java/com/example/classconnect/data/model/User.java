@@ -7,6 +7,7 @@ public class User {
     private String email;
     private String role;
     private String profileImageUrl;
+    private String profilePicUrl;
     private long createdAt;
 
     public User() {
@@ -19,6 +20,7 @@ public class User {
         this.email = email;
         this.role = role;
         this.profileImageUrl = profileImageUrl;
+        this.profilePicUrl = profileImageUrl;
         this.createdAt = createdAt;
     }
 
@@ -71,11 +73,23 @@ public class User {
     }
 
     public String getProfileImageUrl() {
-        return profileImageUrl;
+        return (profilePicUrl != null && !profilePicUrl.isEmpty()) ? profilePicUrl : profileImageUrl;
     }
 
     public void setProfileImageUrl(String profileImageUrl) {
         this.profileImageUrl = profileImageUrl;
+        if (profileImageUrl != null && !profileImageUrl.isEmpty()) {
+            this.profilePicUrl = profileImageUrl;
+        }
+    }
+
+    public String getProfilePicUrl() {
+        return (profilePicUrl != null && !profilePicUrl.isEmpty()) ? profilePicUrl : profileImageUrl;
+    }
+
+    public void setProfilePicUrl(String profilePicUrl) {
+        this.profilePicUrl = profilePicUrl;
+        this.profileImageUrl = profilePicUrl;
     }
 
     public long getCreatedAt() {

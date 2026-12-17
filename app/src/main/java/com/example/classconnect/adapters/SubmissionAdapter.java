@@ -5,12 +5,16 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.classconnect.R;
 import com.example.classconnect.data.model.Submission;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ItemSubmissionBinding;
+import com.example.classconnect.utils.Constants;
+import com.example.classconnect.utils.DateUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +23,7 @@ public class SubmissionAdapter extends RecyclerView.Adapter<SubmissionAdapter.Vi
 
     private final List<Submission> submissions;
     private final OnItemClickListener listener;
+    private long assignmentDueDate = 0;
 
     public interface OnItemClickListener {
         void onItemClick(Submission submission);
@@ -31,6 +36,11 @@ public class SubmissionAdapter extends RecyclerView.Adapter<SubmissionAdapter.Vi
     public SubmissionAdapter(List<Submission> submissions, OnItemClickListener listener) {
         this.submissions = submissions != null ? submissions : new ArrayList<>();
         this.listener = listener;
+    }
+
+    public void setAssignmentDueDate(long assignmentDueDate) {
+        this.assignmentDueDate = assignmentDueDate;
+        notifyDataSetChanged();
     }
 
     @NonNull
@@ -56,13 +66,46 @@ public class SubmissionAdapter extends RecyclerView.Adapter<SubmissionAdapter.Vi
             holder.binding.tvStudentName.setText(studentId != null ? studentId : "Student");
         }
 
-        holder.binding.tvStatus.setText(submission.getSubmissionStatus());
+        String rawStatus = submission.getSubmissionStatus();
+        boolean isGraded = Constants.STATUS_GRADED.equalsIgnoreCase(rawStatus);
+        boolean isLate = Constants.STATUS_TURNED_IN_LATE.equalsIgnoreCase(rawStatus)
+                || DateUtils.isLate(submission.getSubmittedAt(), assignmentDueDate);
 
-        if ("graded".equalsIgnoreCase(submission.getSubmissionStatus()) && submission.getMarks() >= 0) {
+        String timeLabel = submission.getSubmittedAt() > 0
+                ? " • " + DateUtils.formatDateTime(submission.getSubmittedAt())
+                : "";
+
+        if (isGraded) {
+            holder.binding.tvStatus.setText((isLate ? "GRADED (LATE)" : "GRADED") + timeLabel);
+            holder.binding.tvStatus.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.status_graded_text));
+        } else if (isLate) {
+            holder.binding.tvStatus.setText("TURNED IN LATE" + timeLabel);
+            holder.binding.tvStatus.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.error));
+        } else {
+            holder.binding.tvStatus.setText("SUBMITTED" + timeLabel);
+            holder.binding.tvStatus.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.status_submitted_text));
+        }
+
+        if (isGraded && submission.getMarks() >= 0) {
             holder.binding.tvMarks.setText(String.valueOf(submission.getMarks()));
+            holder.binding.tvMarks.setBackgroundResource(R.drawable.bg_badge_graded);
+            holder.binding.tvMarks.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.status_graded_text));
+            holder.binding.tvMarks.setVisibility(View.VISIBLE);
+        } else if (isLate) {
+            holder.binding.tvMarks.setText("LATE");
+            holder.binding.tvMarks.setBackgroundResource(R.drawable.bg_badge_error);
+            holder.binding.tvMarks.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.error));
             holder.binding.tvMarks.setVisibility(View.VISIBLE);
         } else {
             holder.binding.tvMarks.setText("-");
+            holder.binding.tvMarks.setBackgroundResource(R.drawable.bg_badge_pending);
+            holder.binding.tvMarks.setTextColor(
+                    ContextCompat.getColor(holder.itemView.getContext(), R.color.status_pending_text));
             holder.binding.tvMarks.setVisibility(View.VISIBLE);
         }
 

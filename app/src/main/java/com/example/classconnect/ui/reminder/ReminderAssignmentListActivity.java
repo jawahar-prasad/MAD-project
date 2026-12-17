@@ -22,11 +22,14 @@ import com.example.classconnect.data.model.Reminder;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityReminderAssignmentListBinding;
+import com.example.classconnect.utils.AppConfig;
 import com.example.classconnect.utils.Constants;
 import com.example.classconnect.utils.DateUtils;
 import com.example.classconnect.worker.ReminderWorker;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -119,8 +122,15 @@ public class ReminderAssignmentListActivity extends AppCompatActivity {
                 }
 
                 studentEmail = user.getEmail() != null ? user.getEmail().trim() : "";
+                if (studentEmail.isEmpty() && !AppConfig.DEMO_MODE) {
+                    FirebaseUser fbUser = FirebaseAuth.getInstance().getCurrentUser();
+                    if (fbUser != null && fbUser.getEmail() != null) {
+                        studentEmail = fbUser.getEmail().trim();
+                    }
+                }
                 String fullName = user.getFullName() != null ? user.getFullName() : user.getName();
-                studentName = fullName != null ? fullName.trim() : "";
+                studentName = (fullName != null && !fullName.trim().isEmpty())
+                        ? fullName.trim() : "Student";
 
                 loadClassroomNames();
                 loadAllEnrolledAssignments();
@@ -251,6 +261,11 @@ public class ReminderAssignmentListActivity extends AppCompatActivity {
     }
 
     private void saveAndScheduleReminder(Assignment assignment, long reminderTime) {
+        if (studentEmail == null || studentEmail.trim().isEmpty()) {
+            Toast.makeText(this, "Account email is required to schedule email reminders",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
         isSaving = true;
         showLoading(true);
 

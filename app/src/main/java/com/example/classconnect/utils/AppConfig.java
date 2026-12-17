@@ -11,8 +11,10 @@ public final class AppConfig {
 
     /**
      * Master toggle for Offline Demo Mode.
-     * When TRUE: The app operates entirely offline using in-memory mock repositories and pre-seeded academic data.
-     * When FALSE: The app connects directly to live Firebase services (Auth, Firestore, Storage).
+     * When TRUE: The app operates entirely offline using in-memory mock
+     * repositories and pre-seeded academic data.
+     * When FALSE: The app connects directly to live Firebase services (Auth,
+     * Firestore, Storage).
      */
     public static final boolean DEMO_MODE = false;
 

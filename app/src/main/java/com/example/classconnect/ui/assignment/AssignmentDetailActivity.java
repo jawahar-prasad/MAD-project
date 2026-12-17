@@ -10,7 +10,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.classconnect.R;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import androidx.core.content.ContextCompat;
 import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Submission;
 import com.example.classconnect.data.repository.FirebaseRepository;
@@ -104,8 +106,17 @@ public class AssignmentDetailActivity extends AppCompatActivity {
     private void displayAssignment(Assignment assignment) {
         binding.tvTitle.setText(assignment.getTitle());
         binding.tvInstructions.setText(assignment.getInstructions());
-        binding.tvDueDate.setText("Due: " + DateUtils.formatDate(assignment.getDueDate()));
-        binding.tvTotalMarks.setText("Total Marks: " + assignment.getTotalMarks());
+
+        long dueDate = assignment.getDueDate();
+        String formattedDue = DateUtils.formatDateTime(dueDate);
+        if (DateUtils.isOverdue(dueDate)) {
+            binding.tvDueDate.setText("Due: " + formattedDue + " (Past Due)");
+            binding.tvDueDate.setTextColor(ContextCompat.getColor(this, R.color.error));
+        } else {
+            binding.tvDueDate.setText("Due: " + formattedDue);
+            binding.tvDueDate.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        }
+        binding.tvTotalMarks.setText(assignment.getTotalMarks() + " pts");
     }
 
     private void setupRoleBasedUI(Assignment assignment) {
@@ -151,15 +162,59 @@ public class AssignmentDetailActivity extends AppCompatActivity {
                             binding.btnSubmit.setVisibility(View.GONE);
                             binding.tvSelectedFile.setVisibility(View.GONE);
                             binding.tvSubmissionStatus.setVisibility(View.VISIBLE);
+                            binding.tvSubmissionBadge.setVisibility(View.VISIBLE);
 
-                            if (submission.getMarksObtained() >= 0 && submission.getFeedback() != null && !submission.getFeedback().isEmpty()) {
-                                binding.tvSubmissionStatus.setText("Status: Graded\nMarks: " +
-                                        submission.getMarksObtained() + "/" +
-                                        (currentAssignment != null ? currentAssignment.getTotalMarks() : "") +
-                                        "\nFeedback: " + submission.getFeedback());
+                            long dueDate = currentAssignment != null ? currentAssignment.getDueDate() : 0;
+                            boolean isLate = Constants.STATUS_TURNED_IN_LATE.equalsIgnoreCase(submission.getSubmissionStatus())
+                                    || DateUtils.isLate(submission.getSubmittedAt(), dueDate);
+                            boolean isGraded = Constants.STATUS_GRADED.equalsIgnoreCase(submission.getSubmissionStatus())
+                                    || submission.getMarksObtained() >= 0;
+
+                            String submittedTimeText = submission.getSubmittedAt() > 0
+                                    ? "\nSubmitted: " + DateUtils.formatDateTime(submission.getSubmittedAt())
+                                    : "";
+
+                            if (isGraded && submission.getMarksObtained() >= 0) {
+                                binding.tvSubmissionBadge.setText(isLate ? "Graded (Late)" : "Graded");
+                                binding.tvSubmissionBadge.setBackgroundResource(R.drawable.bg_badge_graded);
+                                binding.tvSubmissionBadge.setTextColor(
+                                        ContextCompat.getColor(AssignmentDetailActivity.this, R.color.status_graded_text));
+
+                                StringBuilder statusMsg = new StringBuilder();
+                                statusMsg.append("Marks: ").append(submission.getMarksObtained())
+                                        .append("/").append(currentAssignment != null ? currentAssignment.getTotalMarks() : "")
+                                        .append(submittedTimeText);
+                                if (submission.getFeedback() != null && !submission.getFeedback().isEmpty()) {
+                                    statusMsg.append("\nFeedback: ").append(submission.getFeedback());
+                                }
+                                binding.tvSubmissionStatus.setText(statusMsg.toString());
+                            } else if (isLate) {
+                                binding.tvSubmissionBadge.setText("Turned In Late");
+                                binding.tvSubmissionBadge.setBackgroundResource(R.drawable.bg_badge_error);
+                                binding.tvSubmissionBadge.setTextColor(
+                                        ContextCompat.getColor(AssignmentDetailActivity.this, R.color.error));
+                                binding.tvSubmissionStatus.setText("Your assignment was turned in after the due time." + submittedTimeText);
                             } else {
-                                binding.tvSubmissionStatus.setText("Status: Submitted");
+                                binding.tvSubmissionBadge.setText("Submitted");
+                                binding.tvSubmissionBadge.setBackgroundResource(R.drawable.bg_badge_submitted);
+                                binding.tvSubmissionBadge.setTextColor(
+                                        ContextCompat.getColor(AssignmentDetailActivity.this, R.color.status_submitted_text));
+                                binding.tvSubmissionStatus.setText("Your assignment has been turned in on time." + submittedTimeText);
                             }
+                        } else if (currentAssignment != null && DateUtils.isOverdue(currentAssignment.getDueDate())) {
+                            binding.tvSubmissionBadge.setVisibility(View.VISIBLE);
+                            binding.tvSubmissionBadge.setText("Missing • Past Due");
+                            binding.tvSubmissionBadge.setBackgroundResource(R.drawable.bg_badge_error);
+                            binding.tvSubmissionBadge.setTextColor(
+                                    ContextCompat.getColor(AssignmentDetailActivity.this, R.color.error));
+                            binding.tvSubmissionStatus.setText("Due date has passed. You can still turn in your work (will be marked as late).");
+                        } else {
+                            binding.tvSubmissionBadge.setVisibility(View.VISIBLE);
+                            binding.tvSubmissionBadge.setText("Assigned");
+                            binding.tvSubmissionBadge.setBackgroundResource(R.drawable.bg_badge_pending);
+                            binding.tvSubmissionBadge.setTextColor(
+                                    ContextCompat.getColor(AssignmentDetailActivity.this, R.color.status_pending_text));
+                            binding.tvSubmissionStatus.setText("Not submitted yet");
                         }
                     }
 
@@ -182,9 +237,16 @@ public class AssignmentDetailActivity extends AppCompatActivity {
             }
         }
 
+        boolean isLate = currentAssignment != null
+                && currentAssignment.getDueDate() > 0
+                && System.currentTimeMillis() > currentAssignment.getDueDate();
+        String dialogMessage = isLate
+                ? "The due date & time has passed. Your submission will be marked as Turned In Late. Continue?"
+                : "Are you sure you want to turn in your work for this assignment?";
+
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Submit Assignment")
-                .setMessage("Are you sure you want to turn in your work for this assignment?")
+                .setTitle(isLate ? "Late Submission" : "Submit Assignment")
+                .setMessage(dialogMessage)
                 .setPositiveButton("Turn In", (dialog, which) -> executeSubmission())
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -201,12 +263,20 @@ public class AssignmentDetailActivity extends AppCompatActivity {
                 new FirebaseRepository.DataCallback<String>() {
                     @Override
                     public void onSuccess(String downloadUrl) {
+                        long now = System.currentTimeMillis();
+                        boolean isLate = currentAssignment != null
+                                && currentAssignment.getDueDate() > 0
+                                && now > currentAssignment.getDueDate();
+
                         Submission submission = new Submission();
                         submission.setId(UUID.randomUUID().toString());
                         submission.setAssignmentId(assignmentId);
                         submission.setStudentId(currentUid);
                         submission.setAttachmentUrls(new ArrayList<>(Collections.singletonList(downloadUrl)));
-                        submission.setSubmittedAt(System.currentTimeMillis());
+                        submission.setSubmittedAt(now);
+                        submission.setSubmissionStatus(isLate
+                                ? Constants.STATUS_TURNED_IN_LATE
+                                : Constants.STATUS_SUBMITTED);
                         submission.setMarksObtained(-1);
                         submission.setFeedback("");
 
@@ -216,7 +286,8 @@ public class AssignmentDetailActivity extends AppCompatActivity {
                                     public void onSuccess(Void result) {
                                         showLoading(false);
                                         Toast.makeText(AssignmentDetailActivity.this,
-                                                "Assignment submitted successfully", Toast.LENGTH_SHORT).show();
+                                                isLate ? "Assignment turned in late" : "Assignment submitted successfully",
+                                                Toast.LENGTH_SHORT).show();
                                         checkExistingSubmission();
                                     }
 

@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.classconnect.adapters.SubmissionAdapter;
+import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Submission;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivitySubmissionListBinding;
@@ -59,6 +60,21 @@ public class SubmissionListActivity extends AppCompatActivity {
     private void loadSubmissions() {
         binding.progressBar.setVisibility(View.VISIBLE);
         binding.tvEmpty.setVisibility(View.GONE);
+
+        FirebaseRepository.getInstance().getAssignmentById(assignmentId,
+                new FirebaseRepository.DataCallback<Assignment>() {
+                    @Override
+                    public void onSuccess(Assignment assignment) {
+                        if (assignment != null) {
+                            adapter.setAssignmentDueDate(assignment.getDueDate());
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // Continue displaying submissions even if assignment metadata fails
+                    }
+                });
 
         FirebaseRepository.getInstance().getSubmissions(assignmentId,
                 new FirebaseRepository.DataCallback<List<Submission>>() {

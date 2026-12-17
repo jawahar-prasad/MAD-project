@@ -12,12 +12,12 @@ import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityCreateAssignmentBinding;
 import com.example.classconnect.utils.Constants;
+import com.example.classconnect.utils.DateUtils;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 import com.google.firebase.auth.FirebaseAuth;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
 import java.util.UUID;
 
 public class CreateAssignmentActivity extends AppCompatActivity {
@@ -63,16 +63,34 @@ public class CreateAssignmentActivity extends AppCompatActivity {
 
         DatePickerDialog datePickerDialog = new DatePickerDialog(this,
                 (view, selectedYear, selectedMonth, selectedDay) -> {
-                    Calendar selectedCalendar = Calendar.getInstance();
-                    selectedCalendar.set(selectedYear, selectedMonth, selectedDay, 23, 59, 59);
-                    dueDateMillis = selectedCalendar.getTimeInMillis();
-
-                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
-                    binding.etDueDate.setText(sdf.format(new Date(dueDateMillis)));
+                    // Default to 23:59 on selected date
+                    updateDueDateTime(selectedYear, selectedMonth, selectedDay, 23, 59);
+                    showTimePicker(selectedYear, selectedMonth, selectedDay);
                 }, year, month, day);
 
         datePickerDialog.getDatePicker().setMinDate(System.currentTimeMillis());
         datePickerDialog.show();
+    }
+
+    private void showTimePicker(int year, int month, int day) {
+        MaterialTimePicker timePicker = new MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_12H)
+                .setHour(23)
+                .setMinute(59)
+                .setTitleText("Select Due Time")
+                .build();
+
+        timePicker.addOnPositiveButtonClickListener(v ->
+                updateDueDateTime(year, month, day, timePicker.getHour(), timePicker.getMinute()));
+
+        timePicker.show(getSupportFragmentManager(), "DUE_TIME_PICKER");
+    }
+
+    private void updateDueDateTime(int year, int month, int day, int hourOfDay, int minute) {
+        Calendar selectedCalendar = Calendar.getInstance();
+        selectedCalendar.set(year, month, day, hourOfDay, minute, 59);
+        dueDateMillis = selectedCalendar.getTimeInMillis();
+        binding.etDueDate.setText(DateUtils.formatDateTime(dueDateMillis));
     }
 
     private void publishAssignment() {

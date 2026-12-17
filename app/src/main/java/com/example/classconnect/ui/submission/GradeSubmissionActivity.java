@@ -83,7 +83,7 @@ public class GradeSubmissionActivity extends AppCompatActivity {
                 currentSubmission = submission;
                 if (currentSubmission != null) {
                     binding.tvSubmissionTime.setText("Submitted: " +
-                            DateUtils.formatDate(currentSubmission.getSubmittedAt()));
+                            DateUtils.formatDateTime(currentSubmission.getSubmittedAt()));
 
                     if (currentSubmission.getMarksObtained() >= 0) {
                         binding.etMarks.setText(String.valueOf(currentSubmission.getMarksObtained()));

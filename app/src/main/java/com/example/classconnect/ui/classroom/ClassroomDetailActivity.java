@@ -17,6 +17,7 @@ import com.example.classconnect.adapters.MemberAdapter;
 import com.example.classconnect.data.model.Announcement;
 import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Classroom;
+import com.example.classconnect.data.model.DirectMessage;
 import com.example.classconnect.data.model.LearningMaterial;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.data.repository.FirebaseRepository;
@@ -38,6 +39,7 @@ public class ClassroomDetailActivity extends AppCompatActivity {
     private FirebaseRepository repository;
     private String classroomId;
     private String classroomName;
+    private String classroomTeacherId = "";
     private boolean isTeacher = false;
 
     private AnnouncementAdapter announcementAdapter;
@@ -109,7 +111,22 @@ public class ClassroomDetailActivity extends AppCompatActivity {
         binding.rvMaterials.setLayoutManager(new LinearLayoutManager(this));
         binding.rvMaterials.setAdapter(materialAdapter);
 
-        memberAdapter = new MemberAdapter(memberList);
+        String currentUserId = repository.getCurrentUserId() != null ? repository.getCurrentUserId() : "";
+        memberAdapter = new MemberAdapter(memberList, currentUserId, "", member -> {
+            String teacherId = (classroomTeacherId != null && !classroomTeacherId.isEmpty())
+                    ? classroomTeacherId
+                    : (Constants.ROLE_TEACHER.equalsIgnoreCase(member.getRole()) ? member.getUserId() : currentUserId);
+            String studentId = isTeacher ? member.getUserId() : currentUserId;
+            String threadId = DirectMessage.buildThreadId(classroomId, studentId, teacherId);
+
+            Intent intent = new Intent(ClassroomDetailActivity.this, PrivateChatActivity.class);
+            intent.putExtra(Constants.EXTRA_THREAD_ID, threadId);
+            intent.putExtra(Constants.EXTRA_CLASSROOM_ID, classroomId);
+            intent.putExtra(Constants.EXTRA_CLASSROOM_NAME, classroomName);
+            intent.putExtra(Constants.EXTRA_RECEIVER_ID, member.getUserId());
+            intent.putExtra(Constants.EXTRA_RECEIVER_NAME, member.getFullName());
+            startActivity(intent);
+        });
         binding.rvMembers.setLayoutManager(new LinearLayoutManager(this));
         binding.rvMembers.setAdapter(memberAdapter);
     }
@@ -204,8 +221,12 @@ public class ClassroomDetailActivity extends AppCompatActivity {
             @Override
             public void onSuccess(Classroom classroom) {
                 if (classroom != null) {
-                    isTeacher = currentUserId.equals(classroom.getTeacherId());
+                    classroomTeacherId = classroom.getTeacherId() != null ? classroom.getTeacherId() : "";
+                    isTeacher = currentUserId.equals(classroomTeacherId);
                     binding.fabAction.setVisibility(isTeacher ? View.VISIBLE : View.GONE);
+                    memberAdapter.setViewerContext(
+                            currentUserId,
+                            isTeacher ? Constants.ROLE_TEACHER : Constants.ROLE_STUDENT);
 
                     binding.tvBannerClassName.setText(classroom.getClassroomName());
                     String subjectText = (classroom.getSubject() != null ? classroom.getSubject() : "")
@@ -232,6 +253,7 @@ public class ClassroomDetailActivity extends AppCompatActivity {
                         "Failed to load classroom: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 isTeacher = false;
                 binding.fabAction.setVisibility(View.GONE);
+                memberAdapter.setViewerContext(currentUserId, Constants.ROLE_STUDENT);
                 loadData();
             }
         });
@@ -298,10 +320,27 @@ public class ClassroomDetailActivity extends AppCompatActivity {
     private void loadMembers() {
         repository.getClassroomMembers(classroomId, new FirebaseRepository.DataCallback<List<User>>() {
             @Override
-            public void onSuccess(List<User> members) {
-                memberList.clear();
-                memberList.addAll(members);
-                memberAdapter.notifyDataSetChanged();
+            public void onSuccess(List<User> students) {
+                List<User> combined = new ArrayList<>();
+                if (students != null) {
+                    combined.addAll(students);
+                }
+
+                if (classroomTeacherId != null && !classroomTeacherId.isEmpty()) {
+                    repository.getUserProfile(classroomTeacherId, new FirebaseRepository.DataCallback<User>() {
+                        @Override
+                        public void onSuccess(User teacher) {
+                            updateMemberListWithTeacher(teacher, combined);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            updateMemberListWithTeacher(null, combined);
+                        }
+                    });
+                } else {
+                    updateMemberListWithTeacher(null, combined);
+                }
             }
 
             @Override
@@ -310,6 +349,21 @@ public class ClassroomDetailActivity extends AppCompatActivity {
                         "Failed to load members", Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void updateMemberListWithTeacher(User teacher, List<User> students) {
+        memberList.clear();
+        if (teacher != null) {
+            memberList.add(teacher);
+        }
+        String teacherUid = teacher != null ? teacher.getUserId() : "";
+        for (User u : students) {
+            if (u != null && !teacherUid.equals(u.getUserId())) {
+                memberList.add(u);
+            }
+        }
+        memberAdapter.notifyDataSetChanged();
+        binding.tvNoMembers.setVisibility(memberList.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     @Override
