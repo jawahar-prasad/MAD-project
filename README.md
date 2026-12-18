@@ -291,6 +291,8 @@ MAD-project/
 <img width="367" height="787" alt="Screenshot 2026-12-03 123108" src="https://github.com/user-attachments/assets/e202dd1e-33dd-45bc-a453-14d1933e0940" />
 <img width="382" height="790" alt="Screenshot 2026-12-03 123213" src="https://github.com/user-attachments/assets/a711ec13-be09-4ef2-aabe-965750ddb272" />
 <img width="380" height="792" alt="Screenshot 2026-12-03 123356" src="https://github.com/user-attachments/assets/87f32cd1-61cc-405d-a132-07048d66c5e3" />
+<img width="346" height="742" alt="Screenshot 2026-12-03 123015" src="https://github.com/user-attachments/assets/ec255bff-2d25-408c-a1ee-cb04f9c25c6a" />
+
 
 ---
 
