@@ -24,7 +24,7 @@
 
 ## 📖 About
 
-**ClassConnect** is a full-featured Android LMS built for the Mobile Application Development (MAD) course. Teachers create classrooms and post announcements, materials, and assignments. Students join with a 6-character code, submit work, chat privately with their teacher, and schedule reminders that arrive even when the app is closed.
+**ClassConnect** is a full-featured Android LMS built for the Mobile Application Development (MAD) courses. Teachers create classrooms and post announcements, materials, and assignments. Students join with a 6-character code, submit work, chat privately with their teacher, and schedule reminders that arrive even when the app is closed.
 
 What makes it different: a **dual-mode architecture** lets you run the entire app against **live Firebase** *or* a **fully offline mock backend**, with a single boolean flip. No Firebase account is needed to explore it.
 
