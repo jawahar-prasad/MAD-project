@@ -4,7 +4,7 @@
 
 ### A Google Classroom–inspired Learning Management System for Android
 
-*Create classrooms. Share knowledge. Submit, grade, and never miss a deadline.*
+*Create classrooms. Share knowledge. Submit, grades, and never miss a deadline.*
 
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Language](https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
