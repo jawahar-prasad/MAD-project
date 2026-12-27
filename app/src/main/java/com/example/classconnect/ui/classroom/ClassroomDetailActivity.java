@@ -19,6 +19,7 @@ import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Classroom;
 import com.example.classconnect.data.model.DirectMessage;
 import com.example.classconnect.data.model.LearningMaterial;
+import com.example.classconnect.data.model.TeacherProfile;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityClassroomDetailBinding;
@@ -31,7 +32,9 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public class ClassroomDetailActivity extends AppCompatActivity {
 
@@ -327,17 +330,63 @@ public class ClassroomDetailActivity extends AppCompatActivity {
                 }
 
                 if (classroomTeacherId != null && !classroomTeacherId.isEmpty()) {
-                    repository.getUserProfile(classroomTeacherId, new FirebaseRepository.DataCallback<User>() {
-                        @Override
-                        public void onSuccess(User teacher) {
-                            updateMemberListWithTeacher(teacher, combined);
-                        }
+                    String currentUid = repository.getCurrentUserId();
+                    if (classroomTeacherId.equals(currentUid)) {
+                        repository.getUserProfile(classroomTeacherId, new FirebaseRepository.DataCallback<User>() {
+                            @Override
+                            public void onSuccess(User teacher) {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+                                updateMemberListWithTeacher(teacher, combined);
+                            }
 
-                        @Override
-                        public void onError(String message) {
-                            updateMemberListWithTeacher(null, combined);
-                        }
-                    });
+                            @Override
+                            public void onError(String message) {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+                                updateMemberListWithTeacher(null, combined);
+                            }
+                        });
+                    } else {
+                        repository.getTeacherProfiles(
+                                Collections.singletonList(classroomTeacherId),
+                                new FirebaseRepository.DataCallback<Map<String, TeacherProfile>>() {
+                                    @Override
+                                    public void onSuccess(Map<String, TeacherProfile> profiles) {
+                                        if (isFinishing() || isDestroyed()) {
+                                            return;
+                                        }
+                                        TeacherProfile profile = profiles != null
+                                                ? profiles.get(classroomTeacherId)
+                                                : null;
+                                        User teacher = null;
+                                        if (profile != null) {
+                                            String name = profile.getFullName() != null
+                                                    && !profile.getFullName().trim().isEmpty()
+                                                    ? profile.getFullName().trim()
+                                                    : "Teacher";
+                                            teacher = new User(
+                                                    classroomTeacherId,
+                                                    name,
+                                                    "",
+                                                    Constants.ROLE_TEACHER,
+                                                    profile.getProfilePicUrl() != null ? profile.getProfilePicUrl() : "",
+                                                    profile.getUpdatedAt());
+                                        }
+                                        updateMemberListWithTeacher(teacher, combined);
+                                    }
+
+                                    @Override
+                                    public void onError(String message) {
+                                        if (isFinishing() || isDestroyed()) {
+                                            return;
+                                        }
+                                        updateMemberListWithTeacher(null, combined);
+                                    }
+                                });
+                    }
                 } else {
                     updateMemberListWithTeacher(null, combined);
                 }

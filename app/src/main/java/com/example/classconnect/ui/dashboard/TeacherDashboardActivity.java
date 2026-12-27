@@ -34,6 +34,7 @@ public class TeacherDashboardActivity extends AppCompatActivity {
     private ClassroomAdapter classroomAdapter;
     private List<Classroom> classroomList;
     private String userId;
+    private boolean isLoggingOut = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -145,6 +146,9 @@ public class TeacherDashboardActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (userId == null || isFinishing() || isDestroyed()) {
+            return;
+        }
         if (binding.bottomNavigation != null) {
             binding.bottomNavigation.setSelectedItemId(com.example.classconnect.R.id.nav_classes);
         }
@@ -152,7 +156,13 @@ public class TeacherDashboardActivity extends AppCompatActivity {
     }
 
     private void loadUserData() {
+        if (userId == null) {
+            return;
+        }
         firebaseRepository.getUserData(userId, user -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             if (user != null) {
                 String welcomeMessage = "Welcome, " + user.getFullName() + "!";
                 binding.tvWelcome.setText(welcomeMessage);
@@ -164,6 +174,9 @@ public class TeacherDashboardActivity extends AppCompatActivity {
         binding.progressBar.setVisibility(View.VISIBLE);
 
         firebaseRepository.getTeacherClassrooms(userId, classrooms -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             binding.progressBar.setVisibility(View.GONE);
 
             classroomList.clear();
@@ -199,12 +212,17 @@ public class TeacherDashboardActivity extends AppCompatActivity {
             new MaterialAlertDialogBuilder(this)
                     .setTitle("Logout")
                     .setMessage("Are you sure you want to log out of ClassConnect?")
-                    .setPositiveButton("Logout", (dialog, which) ->
-                            firebaseRepository.signOut(() -> {
-                                if (!isFinishing() && !isDestroyed()) {
-                                    navigateToLogin();
-                                }
-                            }))
+                    .setPositiveButton("Logout", (dialog, which) -> {
+                        if (isLoggingOut) {
+                            return;
+                        }
+                        isLoggingOut = true;
+                        firebaseRepository.signOut(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                navigateToLogin();
+                            }
+                        });
+                    })
                     .setNegativeButton("Cancel", null)
                     .show();
             return true;

@@ -24,6 +24,7 @@ import java.util.Objects;
 public class TeacherPresenceAdapter extends ListAdapter<TeacherStatusItem, TeacherPresenceAdapter.ViewHolder> {
 
     private static final Object PAYLOAD_PRESENCE = new Object();
+    private long serverNowMs = 0L;
 
     private static final DiffUtil.ItemCallback<TeacherStatusItem> DIFF_CALLBACK =
             new DiffUtil.ItemCallback<TeacherStatusItem>() {
@@ -82,10 +83,19 @@ public class TeacherPresenceAdapter extends ListAdapter<TeacherStatusItem, Teach
     }
 
     public void refreshPresenceLabels() {
+        refreshPresenceLabels(System.currentTimeMillis());
+    }
+
+    public void refreshPresenceLabels(long serverNowMs) {
+        this.serverNowMs = serverNowMs;
         int count = getItemCount();
         if (count > 0) {
             notifyItemRangeChanged(0, count, PAYLOAD_PRESENCE);
         }
+    }
+
+    public void setServerNowMs(long serverNowMs) {
+        this.serverNowMs = serverNowMs;
     }
 
     @Override
@@ -102,7 +112,6 @@ public class TeacherPresenceAdapter extends ListAdapter<TeacherStatusItem, Teach
         if (item == null) {
             return;
         }
-        Context context = holder.itemView.getContext();
 
         String name = item.getFullName();
         if (name != null && !name.trim().isEmpty()) {
@@ -163,9 +172,10 @@ public class TeacherPresenceAdapter extends ListAdapter<TeacherStatusItem, Teach
             holder.binding.tvStatusBadge.setTextColor(
                     ContextCompat.getColor(context, R.color.text_secondary));
             if (item.getLastSeen() > 0L) {
+                long effectiveNow = serverNowMs > 0L ? serverNowMs : System.currentTimeMillis();
                 holder.binding.tvLastSeen.setText(context.getString(
                         R.string.teacher_last_seen_format,
-                        DateUtils.formatLastSeen(item.getLastSeen())));
+                        DateUtils.formatLastSeen(item.getLastSeen(), effectiveNow)));
             } else {
                 holder.binding.tvLastSeen.setText(R.string.teacher_status_offline_label);
             }

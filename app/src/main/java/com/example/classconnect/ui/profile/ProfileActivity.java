@@ -78,6 +78,9 @@ public class ProfileActivity extends AppCompatActivity {
         repo.getUserProfile(uid, new FirebaseRepository.DataCallback<User>() {
             @Override
             public void onSuccess(User user) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
                 if (user != null) {
                     String name = user.getFullName() != null ? user.getFullName() : user.getName();
@@ -105,6 +108,9 @@ public class ProfileActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
                 Toast.makeText(ProfileActivity.this, "Error loading profile: " + message,
                         Toast.LENGTH_SHORT).show();
@@ -113,6 +119,9 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void displayProfilePhoto(String url) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         if (url != null && !url.trim().isEmpty()) {
             Glide.with(this)
                     .load(url)
@@ -121,6 +130,11 @@ public class ProfileActivity extends AppCompatActivity {
                     .error(R.drawable.ic_person)
                     .into(binding.ivProfile);
         } else {
+            try {
+                Glide.with(this).clear(binding.ivProfile);
+            } catch (IllegalArgumentException ignored) {
+                // Activity context may be tearing down
+            }
             binding.ivProfile.setImageResource(R.drawable.ic_person);
         }
     }
@@ -143,12 +157,18 @@ public class ProfileActivity extends AppCompatActivity {
         repo.uploadFile(imageUri, storagePath, new FirebaseRepository.DataCallback<String>() {
             @Override
             public void onSuccess(String downloadUrl) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 Map<String, Object> updates = new HashMap<>();
                 updates.put(Constants.FIELD_PROFILE_PIC_URL, downloadUrl);
 
                 repo.updateUserProfile(uid, updates, new FirebaseRepository.DataCallback<Void>() {
                     @Override
                     public void onSuccess(Void result) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         setPhotoUploading(false);
                         displayProfilePhoto(downloadUrl);
                         Toast.makeText(ProfileActivity.this,
@@ -157,6 +177,9 @@ public class ProfileActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(String message) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
                         setPhotoUploading(false);
                         Toast.makeText(ProfileActivity.this,
                                 "Failed to save profile photo: " + message, Toast.LENGTH_SHORT).show();
@@ -166,6 +189,9 @@ public class ProfileActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 setPhotoUploading(false);
                 Toast.makeText(ProfileActivity.this,
                         "Failed to upload photo: " + message, Toast.LENGTH_SHORT).show();
@@ -217,7 +243,14 @@ public class ProfileActivity extends AppCompatActivity {
         binding.tvAbout.setOnClickListener(v -> showAboutDialog());
     }
 
+    private boolean isLoggingOut;
+
     private void performLogout() {
+        if (isLoggingOut) {
+            return;
+        }
+        isLoggingOut = true;
+        binding.btnLogout.setEnabled(false);
         FirebaseRepository.getInstance().signOut(() -> {
             if (isFinishing() || isDestroyed()) {
                 return;

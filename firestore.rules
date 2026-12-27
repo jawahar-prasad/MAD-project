@@ -127,6 +127,19 @@ service cloud.firestore {
     //   - createdAt: int (required, immutable, > 0)
     //   - sentAt: int (required, immutable for clients, >= 0; clients must create with 0)
     //
+    // Collection: teacher_profiles (Server-maintained, non-PII)
+    // Document ID: {teacherId}
+    // Purpose: Non-PII teacher display metadata only (teacherId, fullName,
+    //   profilePicUrl, updatedAt). Must NEVER store email PII and stores NO
+    //   presence fields (online/lastSeen live exclusively in Firebase Realtime
+    //   Database at /presence/{teacherId}).
+    //   Written exclusively by Cloud Functions Admin SDK; clients cannot list or write.
+    //
+    // Subcollection: teacher_profiles/{teacherId}/authorized_students
+    // Document ID: {studentId}
+    // Purpose: Server-maintained ACL of enrolled students permitted to read
+    //   the teacher's display profile. Completely locked to client reads/writes.
+    //
     // ===============================================================
 
     // ===============================================================
@@ -448,6 +461,23 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Teacher non-PII display profiles (teacherId, fullName, profilePicUrl, updatedAt):
+    // maintained exclusively by Cloud Functions Admin SDK (no client writes, zero email PII,
+    // and no presence fields — online/lastSeen live in RTDB /presence/{teacherId}).
+    // Readable via single-doc get only by the teacher or enrolled students in authorized_students.
+    match /teacher_profiles/{teacherId} {
+      allow get: if isAuthenticated() &&
+                    (request.auth.uid == teacherId ||
+                     exists(/databases/$(database)/documents/teacher_profiles/$(teacherId)/authorized_students/$(request.auth.uid)));
+      allow list: if false;
+      allow create, update, delete: if false;
+
+      // Server-maintained enrollment ACL; deny all direct client access.
+      match /authorized_students/{studentId} {
+        allow read, write: if false;
+      }
+    }
+
     // Classrooms: readable by authenticated users (needed for join-by-code lookup);
     // only teachers can create classrooms for themselves and modify/delete their own.
     match /classrooms/{classroomId} {
@@ -481,6 +511,7 @@ service cloud.firestore {
                        areImmutableFieldsUnchanged(['membershipId', 'classroomId', 'studentId', 'joinedAt']) &&
                        (
                          (isStudent() && resource.data.studentId == request.auth.uid &&
+                          resource.data.status in ['active', 'inactive'] &&
                           request.resource.data.status in ['active', 'inactive']) ||
                          isClassroomTeacher(resource.data.classroomId)
                        );

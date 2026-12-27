@@ -461,7 +461,13 @@ public class FirebaseRepository {
                     List<String> classroomIds = new ArrayList<>();
                     for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
                         ClassroomMember member = document.toObject(ClassroomMember.class);
-                        classroomIds.add(member.getClassroomId());
+                        String status = member.getStatus();
+                        if (status == null || status.trim().isEmpty()
+                                || "active".equalsIgnoreCase(status.trim())) {
+                            if (member.getClassroomId() != null && !member.getClassroomId().trim().isEmpty()) {
+                                classroomIds.add(member.getClassroomId());
+                            }
+                        }
                     }
 
                     if (classroomIds.isEmpty()) {
@@ -1450,9 +1456,9 @@ public class FirebaseRepository {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 boolean online = Boolean.TRUE.equals(
-                        snapshot.child(Constants.FIELD_ONLINE).getValue(Boolean.class));
+                        snapshot.child(Constants.FIELD_ONLINE).getValue());
                 Object lastSeenValue = snapshot.child(Constants.FIELD_LAST_SEEN).getValue();
-                long lastSeen = lastSeenValue instanceof Number ? ((Number) lastSeenValue).longValue() : 0L;
+                long lastSeen = lastSeenValue instanceof Number n ? n.longValue() : 0L;
                 callback.onSuccess(new TeacherPresence(normalizedId, online, lastSeen));
             }
 
@@ -1478,7 +1484,8 @@ public class FirebaseRepository {
             if (firebaseAuth != null) {
                 try {
                     firebaseAuth.signOut();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "FirebaseAuth signOut failed in demo mode: " + e.getMessage(), e);
                 }
             }
             if (onComplete != null) {
@@ -1490,7 +1497,10 @@ public class FirebaseRepository {
             if (firebaseAuth != null) {
                 try {
                     firebaseAuth.signOut();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "FirebaseAuth signOut failed: " + e.getMessage(), e);
+                    TeacherPresenceManager.getInstance().resetSigningOutState();
+                    return;
                 }
             }
             if (onComplete != null) {

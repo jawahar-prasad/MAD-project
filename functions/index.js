@@ -4,8 +4,13 @@ const { logger } = require("firebase-functions");
 const admin = require("firebase-admin");
 const nodemailer = require("nodemailer");
 
+const RTDB_APP_NAME = "classconnect-rtdb";
+
 if (admin.apps.length === 0) {
-  admin.initializeApp();
+  const initOptions = process.env.FIREBASE_DATABASE_URL
+    ? { databaseURL: process.env.FIREBASE_DATABASE_URL }
+    : undefined;
+  admin.initializeApp(initOptions);
 }
 
 const db = admin.firestore();
@@ -203,15 +208,28 @@ exports.sendDueAssignmentReminders = onSchedule("every 1 minutes", async () => {
 // ======================== Teacher Presence Profiles & ACL Sync ========================
 
 const FIRESTORE_IN_QUERY_LIMIT = 30;
+const ACL_REVOCATION_BATCH_SIZE = 15;
+const SAFE_KEY_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+function isValidFirebaseKey(value) {
+  return typeof value === "string" && SAFE_KEY_PATTERN.test(value.trim());
+}
 
 /**
  * Returns the Admin Realtime Database instance when configured, or null if RTDB
  * has not been provisioned yet so Firestore projections still succeed.
  */
 function tryGetRtdb() {
-  const dbUrl =
-    (admin.app().options && admin.app().options.databaseURL) ||
-    process.env.FIREBASE_DATABASE_URL;
+  const defaultUrl =
+    admin.app().options && admin.app().options.databaseURL
+      ? admin.app().options.databaseURL
+      : "";
+  const envUrl =
+    typeof process.env.FIREBASE_DATABASE_URL === "string"
+      ? process.env.FIREBASE_DATABASE_URL.trim()
+      : "";
+  const dbUrl = defaultUrl || envUrl;
+
   if (!dbUrl) {
     if (!rtdbUnavailableLogged) {
       rtdbUnavailableLogged = true;
@@ -222,7 +240,13 @@ function tryGetRtdb() {
     return null;
   }
   try {
-    return admin.database();
+    if (defaultUrl) {
+      return admin.database();
+    }
+    const existing = admin.apps.find((a) => a && a.name === RTDB_APP_NAME);
+    const rtdbApp =
+      existing || admin.initializeApp({ databaseURL: dbUrl }, RTDB_APP_NAME);
+    return admin.database(rtdbApp);
   } catch (error) {
     logger.warn("Unable to initialize Realtime Database client.", {
       error: error && error.message ? error.message : String(error),
@@ -286,25 +310,12 @@ async function hasActiveEnrollmentWithTeacher(
   return false;
 }
 
-async function syncPairAcl(
-  teacherId,
-  studentId,
-  shouldCheckRemaining,
-  excludedClassroomId = null
-) {
-  const safeTeacherId = typeof teacherId === "string" ? teacherId.trim() : "";
-  const safeStudentId = typeof studentId === "string" ? studentId.trim() : "";
-  if (!safeTeacherId || !safeStudentId) {
+async function setPairAclState(teacherId, studentId, shouldGrant) {
+  if (!isValidFirebaseKey(teacherId) || !isValidFirebaseKey(studentId)) {
     return;
   }
-
-  const shouldGrant = shouldCheckRemaining
-    ? await hasActiveEnrollmentWithTeacher(
-        safeStudentId,
-        safeTeacherId,
-        excludedClassroomId
-      )
-    : true;
+  const safeTeacherId = teacherId.trim();
+  const safeStudentId = studentId.trim();
 
   const aclRef = db
     .collection("teacher_profiles")
@@ -323,17 +334,45 @@ async function syncPairAcl(
       await rtdb.ref(`teacher_students/${safeTeacherId}/${safeStudentId}`).set(true);
     }
   } else {
-    await aclRef.delete();
+    // Revoke RTDB presence read access first to avoid fail-open drift.
     if (rtdb) {
       await rtdb.ref(`teacher_students/${safeTeacherId}/${safeStudentId}`).remove();
     }
+    await aclRef.delete();
   }
 }
 
+async function syncPairAcl(
+  teacherId,
+  studentId,
+  shouldCheckRemaining,
+  excludedClassroomId = null
+) {
+  if (!isValidFirebaseKey(teacherId) || !isValidFirebaseKey(studentId)) {
+    return;
+  }
+  const safeTeacherId = teacherId.trim();
+  const safeStudentId = studentId.trim();
+
+  const shouldGrant = shouldCheckRemaining
+    ? await hasActiveEnrollmentWithTeacher(
+        safeStudentId,
+        safeTeacherId,
+        excludedClassroomId
+      )
+    : true;
+
+  await setPairAclState(safeTeacherId, safeStudentId, shouldGrant);
+}
+
 exports.syncTeacherProfileAndRole = onDocumentWritten(
-  "users/{userId}",
+  { document: "users/{userId}", retry: true },
   async (event) => {
     const userId = event.params.userId;
+    if (!isValidFirebaseKey(userId)) {
+      return;
+    }
+    const safeUserId = userId.trim();
     const beforeData =
       event.data && event.data.before && event.data.before.exists
         ? event.data.before.data()
@@ -345,7 +384,7 @@ exports.syncTeacherProfileAndRole = onDocumentWritten(
 
     const wasTeacher = isTeacherRole(beforeData);
     const isTeacher = isTeacherRole(afterData);
-    const profileRef = db.collection("teacher_profiles").doc(userId);
+    const profileRef = db.collection("teacher_profiles").doc(safeUserId);
     const rtdb = tryGetRtdb();
 
     if (isTeacher) {
@@ -361,29 +400,30 @@ exports.syncTeacherProfileAndRole = onDocumentWritten(
 
       // Strictly non-PII projection: never copy email or private user fields.
       await profileRef.set({
-        teacherId: userId,
+        teacherId: safeUserId,
         fullName,
         profilePicUrl,
         updatedAt: Date.now(),
       });
       if (rtdb) {
-        await rtdb.ref(`teacher_roles/${userId}`).set(true);
+        await rtdb.ref(`teacher_roles/${safeUserId}`).set(true);
       }
     } else if (wasTeacher) {
-      await profileRef.delete();
       if (rtdb) {
-        await rtdb.ref(`teacher_roles/${userId}`).remove();
-        await rtdb.ref(`presence/${userId}`).set({
+        await rtdb.ref(`teacher_roles/${safeUserId}`).remove();
+        await rtdb.ref(`teacher_students/${safeUserId}`).remove();
+        await rtdb.ref(`presence/${safeUserId}`).set({
           online: false,
           lastSeen: admin.database.ServerValue.TIMESTAMP,
         });
       }
+      await db.recursiveDelete(profileRef);
     }
   }
 );
 
 exports.syncTeacherStudentAcl = onDocumentWritten(
-  "classroom_members/{membershipId}",
+  { document: "classroom_members/{membershipId}", retry: true },
   async (event) => {
     const beforeData =
       event.data && event.data.before && event.data.before.exists
@@ -396,7 +436,7 @@ exports.syncTeacherStudentAcl = onDocumentWritten(
 
     const teacherIdCache = new Map();
     const resolveTeacherId = async (classroomId) => {
-      if (typeof classroomId !== "string" || !classroomId.trim()) {
+      if (!isValidFirebaseKey(classroomId)) {
         return null;
       }
       const normalizedClassroomId = classroomId.trim();
@@ -409,9 +449,7 @@ exports.syncTeacherStudentAcl = onDocumentWritten(
         .get();
       const classroomData = classroomSnap.exists ? classroomSnap.data() : null;
       const teacherId =
-        classroomData &&
-        typeof classroomData.teacherId === "string" &&
-        classroomData.teacherId.trim()
+        classroomData && isValidFirebaseKey(classroomData.teacherId)
           ? classroomData.teacherId.trim()
           : null;
       teacherIdCache.set(normalizedClassroomId, teacherId);
@@ -427,34 +465,36 @@ exports.syncTeacherStudentAcl = onDocumentWritten(
       ? await resolveTeacherId(afterData.classroomId)
       : null;
     const afterStudentId =
-      afterData && typeof afterData.studentId === "string"
+      afterData && isValidFirebaseKey(afterData.studentId)
         ? afterData.studentId.trim()
         : "";
 
     let grantedKey = null;
     if (afterData && afterIsActive && afterTeacherId && afterStudentId) {
       await syncPairAcl(afterTeacherId, afterStudentId, false);
-      grantedKey = `${afterTeacherId}::${afterStudentId}`;
+      grantedKey = JSON.stringify([afterTeacherId, afterStudentId]);
     }
 
     const pairsToCheck = new Map();
     const addPairToCheck = (teacherId, studentId) => {
-      if (!teacherId || !studentId) {
+      if (!isValidFirebaseKey(teacherId) || !isValidFirebaseKey(studentId)) {
         return;
       }
-      const key = `${teacherId}::${studentId}`;
+      const key = JSON.stringify([teacherId.trim(), studentId.trim()]);
       if (key === grantedKey) {
         return;
       }
-      pairsToCheck.set(key, { teacherId, studentId });
+      pairsToCheck.set(key, {
+        teacherId: teacherId.trim(),
+        studentId: studentId.trim(),
+      });
     };
 
     if (beforeData) {
       const beforeTeacherId = await resolveTeacherId(beforeData.classroomId);
-      const beforeStudentId =
-        typeof beforeData.studentId === "string"
-          ? beforeData.studentId.trim()
-          : "";
+      const beforeStudentId = isValidFirebaseKey(beforeData.studentId)
+        ? beforeData.studentId.trim()
+        : "";
       addPairToCheck(beforeTeacherId, beforeStudentId);
     }
 
@@ -469,16 +509,12 @@ exports.syncTeacherStudentAcl = onDocumentWritten(
 );
 
 exports.cleanupClassroomAcl = onDocumentDeleted(
-  "classrooms/{classroomId}",
+  { document: "classrooms/{classroomId}", retry: true },
   async (event) => {
     const classroomId = event.params.classroomId;
     // v2 onDocumentDeleted passes a QueryDocumentSnapshot directly (no .exists check).
     const beforeData = event.data ? event.data.data() : null;
-    if (
-      !beforeData ||
-      typeof beforeData.teacherId !== "string" ||
-      !beforeData.teacherId.trim()
-    ) {
+    if (!beforeData || !isValidFirebaseKey(beforeData.teacherId)) {
       return;
     }
 
@@ -491,38 +527,83 @@ exports.cleanupClassroomAcl = onDocumentDeleted(
       .get();
     for (const doc of membersSnap.docs) {
       const memberData = doc.data() || {};
-      if (typeof memberData.studentId === "string" && memberData.studentId.trim()) {
+      if (isValidFirebaseKey(memberData.studentId)) {
         studentIdSet.add(memberData.studentId.trim());
       }
     }
 
     if (Array.isArray(beforeData.studentIds)) {
       for (const sid of beforeData.studentIds) {
-        if (typeof sid === "string" && sid.trim()) {
+        if (isValidFirebaseKey(sid)) {
           studentIdSet.add(sid.trim());
         }
       }
     }
 
-    const studentIds = Array.from(studentIdSet);
-    const results = await Promise.allSettled(
-      studentIds.map((studentId) =>
-        syncPairAcl(teacherId, studentId, true, classroomId)
-      )
-    );
+    if (studentIdSet.size === 0) {
+      return;
+    }
 
-    results.forEach((result, index) => {
-      if (result.status === "rejected") {
-        logger.error("Failed to reconcile classroom ACL on delete.", {
-          classroomId,
-          teacherId,
-          studentId: studentIds[index],
-          error:
+    // Fetch teacher's remaining classrooms once to avoid O(M * C) query amplification.
+    const remainingClassroomsSnap = await db
+      .collection("classrooms")
+      .where("teacherId", "==", teacherId)
+      .get();
+    const remainingClassroomIds = [];
+    for (const doc of remainingClassroomsSnap.docs) {
+      if (doc.id !== classroomId) {
+        remainingClassroomIds.push(doc.id);
+      }
+    }
+
+    const stillActiveStudents = new Set();
+    for (const chunk of chunkArray(remainingClassroomIds, FIRESTORE_IN_QUERY_LIMIT)) {
+      const remainingMembersSnap = await db
+        .collection("classroom_members")
+        .where("classroomId", "in", chunk)
+        .where("status", "==", "active")
+        .get();
+      for (const doc of remainingMembersSnap.docs) {
+        const memberData = doc.data() || {};
+        if (isValidFirebaseKey(memberData.studentId)) {
+          stillActiveStudents.add(memberData.studentId.trim());
+        }
+      }
+    }
+
+    const studentsToRevoke = [];
+    for (const studentId of studentIdSet) {
+      if (!stillActiveStudents.has(studentId)) {
+        studentsToRevoke.push(studentId);
+      }
+    }
+
+    const failures = [];
+    for (const batch of chunkArray(studentsToRevoke, ACL_REVOCATION_BATCH_SIZE)) {
+      const results = await Promise.allSettled(
+        batch.map((studentId) => setPairAclState(teacherId, studentId, false))
+      );
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          const message =
             result.reason && result.reason.message
               ? result.reason.message
-              : String(result.reason),
-        });
-      }
-    });
+              : String(result.reason);
+          failures.push(`${batch[index]}: ${message}`);
+          logger.error("Failed to revoke classroom ACL on delete.", {
+            classroomId,
+            teacherId,
+            studentId: batch[index],
+            error: message,
+          });
+        }
+      });
+    }
+
+    if (failures.length > 0) {
+      throw new Error(
+        `cleanupClassroomAcl failed for ${failures.length} student(s): ${failures.join("; ")}`
+      );
+    }
   }
 );

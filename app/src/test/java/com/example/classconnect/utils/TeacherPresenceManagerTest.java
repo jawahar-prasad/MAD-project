@@ -35,6 +35,8 @@ public class TeacherPresenceManagerTest {
         assertFalse(TeacherPresenceManager.shouldSendHeartbeat(now, now - 89_999L, interval));
         assertTrue(TeacherPresenceManager.shouldSendHeartbeat(now, now - 90_000L, interval));
         assertTrue(TeacherPresenceManager.shouldSendHeartbeat(now, now - 120_000L, interval));
+        // Backward wall-clock jump should trigger a heartbeat rather than stalling.
+        assertTrue(TeacherPresenceManager.shouldSendHeartbeat(now - 5_000L, now, interval));
     }
 
     @Test

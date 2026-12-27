@@ -44,6 +44,8 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
     public static final long HEARTBEAT_INTERVAL_MS = 90_000L;
     public static final long STALE_THRESHOLD_MS = 180_000L;
     private static final long SIGNOUT_WRITE_TIMEOUT_MS = 2_000L;
+    private static final int MAX_PERMISSION_RETRIES = 4;
+    private static final long INITIAL_PERMISSION_RETRY_DELAY_MS = 2_000L;
 
     public enum PresenceAction {
         GO_ONLINE,
@@ -56,7 +58,7 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
     private volatile boolean initialized;
     private volatile boolean observersAttached;
     private volatile boolean rtdbAvailable;
-    private volatile boolean missingRtdbUrlLogged;
+    private final AtomicBoolean missingRtdbUrlLogged = new AtomicBoolean(false);
 
     private volatile boolean isForeground;
     private volatile boolean isConnected;
@@ -64,6 +66,11 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
     private volatile boolean hasPublishedOnline;
     private volatile boolean onlineTransitionInFlight;
     private volatile boolean isTeacher;
+    private volatile boolean roleRefreshPending;
+
+    private volatile long sessionEpoch;
+    private volatile long transitionToken;
+    private volatile int permissionRetryCount;
 
     private volatile String currentUid;
     private volatile String roleLoadedForUid;
@@ -80,6 +87,14 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
     private ValueEventListener connectedListener;
     private DatabaseReference offsetRef;
     private ValueEventListener offsetListener;
+    private final Runnable permissionRetryRunnable = () -> {
+        if (currentUid != null
+                && isTeacher
+                && shouldPublishOnline(true, true, isForeground, isConnected, isSigningOut)
+                && !hasPublishedOnline) {
+            syncPresenceState();
+        }
+    };
 
     private final Runnable heartbeatRunnable = new Runnable() {
         @Override
@@ -92,14 +107,20 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
             long nowMs = System.currentTimeMillis();
             if (shouldSendHeartbeat(nowMs, lastHeartbeatAtMs, HEARTBEAT_INTERVAL_MS)) {
                 final String uid = currentUid;
+                final long tokenSnapshot = transitionToken;
+                final long epochSnapshot = sessionEpoch;
                 database.getReference(Constants.RTDB_PRESENCE)
                         .child(uid)
                         .setValue(buildPresencePayload(true), (error, ref) -> {
                             if (error != null) {
                                 Log.w(TAG, "Presence heartbeat failed: " + error.getMessage());
+                            } else if (epochSnapshot == sessionEpoch
+                                    && tokenSnapshot == transitionToken
+                                    && uid.equals(currentUid)
+                                    && hasPublishedOnline) {
+                                lastHeartbeatAtMs = System.currentTimeMillis();
                             }
                         });
-                lastHeartbeatAtMs = nowMs;
             }
             scheduleHeartbeat();
         }
@@ -135,7 +156,9 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
      * Pure JVM-testable heartbeat throttling check.
      */
     public static boolean shouldSendHeartbeat(long nowMs, long lastHeartbeatAtMs, long intervalMs) {
-        return lastHeartbeatAtMs <= 0L || (nowMs - lastHeartbeatAtMs) >= intervalMs;
+        return lastHeartbeatAtMs <= 0L
+                || nowMs < lastHeartbeatAtMs
+                || (nowMs - lastHeartbeatAtMs) >= intervalMs;
     }
 
     /**
@@ -223,12 +246,12 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
         }
         observersAttached = true;
 
+        Lifecycle lifecycle = ProcessLifecycleOwner.get().getLifecycle();
+        isForeground = lifecycle.getCurrentState().isAtLeast(Lifecycle.State.STARTED);
+        lifecycle.addObserver(this);
+
         authStateListener = this::handleAuthStateChanged;
         FirebaseAuth.getInstance().addAuthStateListener(authStateListener);
-
-        Lifecycle lifecycle = ProcessLifecycleOwner.get().getLifecycle();
-        lifecycle.addObserver(this);
-        isForeground = lifecycle.getCurrentState().isAtLeast(Lifecycle.State.STARTED);
     }
 
     /**
@@ -261,6 +284,7 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
             resetForUser(uid);
         }
 
+        attachOffsetListenerIfNeeded();
         if (!Objects.equals(currentUid, roleLoadedForUid) || !isTeacher) {
             fetchRoleAndSync(currentUid);
         } else {
@@ -282,56 +306,72 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
         }
     }
 
-    private void clearSessionState() {
+    private void resetSessionFields(String nextUid) {
+        sessionEpoch++;
+        transitionToken++;
         stopHeartbeat();
+        cancelPermissionRetry();
         detachConnectionListeners();
+        if (nextUid == null) {
+            detachOffsetListener();
+        }
         onlineTransitionInFlight = false;
-        currentUid = null;
+        currentUid = nextUid;
         roleLoadedForUid = null;
         roleRequestInFlight = false;
         roleRequestUid = null;
+        roleRefreshPending = false;
         isTeacher = false;
         hasPublishedOnline = false;
         isSigningOut = false;
         isConnected = false;
         lastHeartbeatAtMs = 0L;
+        permissionRetryCount = 0;
+    }
+
+    private void clearSessionState() {
+        resetSessionFields(null);
     }
 
     private void resetForUser(@NonNull String uid) {
-        stopHeartbeat();
-        detachConnectionListeners();
-        onlineTransitionInFlight = false;
-        currentUid = uid;
-        roleLoadedForUid = null;
-        roleRequestInFlight = false;
-        roleRequestUid = null;
-        isTeacher = false;
-        hasPublishedOnline = false;
-        isSigningOut = false;
-        isConnected = false;
-        lastHeartbeatAtMs = 0L;
+        resetSessionFields(uid);
+        attachOffsetListenerIfNeeded();
     }
 
     private void fetchRoleAndSync(@NonNull String uid) {
         if (roleRequestInFlight && uid.equals(roleRequestUid)) {
+            roleRefreshPending = true;
             return;
         }
         roleRequestInFlight = true;
         roleRequestUid = uid;
+        roleRefreshPending = false;
+        final long epochAtRequest = sessionEpoch;
 
         FirebaseFirestore.getInstance()
                 .collection(Constants.COLLECTION_USERS)
                 .document(uid)
                 .get()
                 .addOnSuccessListener(snapshot -> {
+                    boolean shouldRetryPending = false;
                     if (uid.equals(roleRequestUid)) {
                         roleRequestInFlight = false;
                         roleRequestUid = null;
+                        shouldRetryPending = roleRefreshPending;
+                        roleRefreshPending = false;
                     }
-                    if (!uid.equals(currentUid)) {
+                    if (epochAtRequest != sessionEpoch || !uid.equals(currentUid)) {
                         return;
                     }
-                    String role = snapshot != null ? snapshot.getString("role") : null;
+                    attachOffsetListenerIfNeeded();
+                    if (snapshot == null || !snapshot.exists()) {
+                        isTeacher = false;
+                        if (shouldRetryPending) {
+                            fetchRoleAndSync(uid);
+                        }
+                        return;
+                    }
+                    String role = snapshot.getString("role");
                     roleLoadedForUid = uid;
                     isTeacher = Constants.ROLE_TEACHER.equalsIgnoreCase(role);
                     if (isTeacher) {
@@ -339,53 +379,66 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
                         syncPresenceState();
                     } else {
                         stopHeartbeat();
-                        detachConnectionListeners();
+                        cancelPermissionRetry();
+                        detachConnectedListener();
                         hasPublishedOnline = false;
                         onlineTransitionInFlight = false;
                     }
                 })
                 .addOnFailureListener(e -> {
+                    boolean shouldRetryPending = false;
                     if (uid.equals(roleRequestUid)) {
                         roleRequestInFlight = false;
                         roleRequestUid = null;
+                        shouldRetryPending = roleRefreshPending;
+                        roleRefreshPending = false;
                     }
                     Log.w(TAG, "Failed to load user role for presence: " + e.getMessage());
+                    if (shouldRetryPending && epochAtRequest == sessionEpoch && uid.equals(currentUid)) {
+                        fetchRoleAndSync(uid);
+                    }
                 });
+    }
+
+    private void attachOffsetListenerIfNeeded() {
+        if (database == null || offsetListener != null) {
+            return;
+        }
+        offsetRef = database.getReference(INFO_SERVER_TIME_OFFSET_PATH);
+        offsetListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Object value = snapshot.getValue();
+                if (value instanceof Number n) {
+                    serverTimeOffsetMs = n.longValue();
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.w(TAG, "Server time offset listener cancelled: " + error.getMessage());
+            }
+        };
+        offsetRef.addValueEventListener(offsetListener);
     }
 
     private void attachConnectionListenersIfNeeded() {
         if (database == null) {
             return;
         }
-
-        if (offsetListener == null) {
-            offsetRef = database.getReference(INFO_SERVER_TIME_OFFSET_PATH);
-            offsetListener = new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    Object value = snapshot.getValue();
-                    if (value instanceof Number) {
-                        serverTimeOffsetMs = ((Number) value).longValue();
-                    }
-                }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {
-                    Log.w(TAG, "Server time offset listener cancelled: " + error.getMessage());
-                }
-            };
-            offsetRef.addValueEventListener(offsetListener);
-        }
+        attachOffsetListenerIfNeeded();
 
         if (connectedListener == null) {
             connectedRef = database.getReference(INFO_CONNECTED_PATH);
             connectedListener = new ValueEventListener() {
                 @Override
                 public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    boolean connected = Boolean.TRUE.equals(snapshot.getValue(Boolean.class));
+                    boolean connected = Boolean.TRUE.equals(snapshot.getValue());
                     isConnected = connected;
                     if (!connected) {
+                        transitionToken++;
                         stopHeartbeat();
+                        cancelPermissionRetry();
                         hasPublishedOnline = false;
                         onlineTransitionInFlight = false;
                     }
@@ -401,18 +454,24 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
         }
     }
 
-    private void detachConnectionListeners() {
+    private void detachConnectedListener() {
         if (connectedRef != null && connectedListener != null) {
             connectedRef.removeEventListener(connectedListener);
         }
         connectedRef = null;
         connectedListener = null;
+    }
 
+    private void detachOffsetListener() {
         if (offsetRef != null && offsetListener != null) {
             offsetRef.removeEventListener(offsetListener);
         }
         offsetRef = null;
         offsetListener = null;
+    }
+
+    private void detachConnectionListeners() {
+        detachConnectedListener();
     }
 
     private Map<String, Object> buildPresencePayload(boolean online) {
@@ -447,28 +506,37 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
                 return;
             }
             onlineTransitionInFlight = true;
+            cancelPermissionRetry();
+            final long tokenSnapshot = ++transitionToken;
+            final long epochSnapshot = sessionEpoch;
             final DatabaseReference presenceRef = database.getReference(Constants.RTDB_PRESENCE).child(uid);
 
             // Register onDisconnect() BEFORE publishing online:true so abrupt disconnects never stick online.
             presenceRef.onDisconnect().setValue(buildPresencePayload(false), (disconnectError, disconnectRef) -> {
+                if (epochSnapshot != sessionEpoch || tokenSnapshot != transitionToken || !uid.equals(currentUid)) {
+                    onlineTransitionInFlight = false;
+                    return;
+                }
                 if (disconnectError != null) {
                     onlineTransitionInFlight = false;
                     Log.w(TAG, "Failed to register onDisconnect presence handler: " + disconnectError.getMessage());
+                    maybeSchedulePermissionRetry(disconnectError);
                     return;
                 }
-                if (!uid.equals(currentUid)
-                        || !shouldPublishOnline(true, isTeacher, isForeground, isConnected, isSigningOut)) {
+                if (!shouldPublishOnline(true, isTeacher, isForeground, isConnected, isSigningOut)) {
                     onlineTransitionInFlight = false;
                     return;
                 }
                 presenceRef.setValue(buildPresencePayload(true), (onlineError, onlineRef) -> {
+                    if (epochSnapshot != sessionEpoch || tokenSnapshot != transitionToken || !uid.equals(currentUid)) {
+                        onlineTransitionInFlight = false;
+                        return;
+                    }
                     onlineTransitionInFlight = false;
                     if (onlineError != null) {
                         hasPublishedOnline = false;
                         Log.w(TAG, "Failed to publish online presence: " + onlineError.getMessage());
-                        return;
-                    }
-                    if (!uid.equals(currentUid)) {
+                        maybeSchedulePermissionRetry(onlineError);
                         return;
                     }
                     if (!shouldPublishOnline(true, isTeacher, isForeground, isConnected, isSigningOut)) {
@@ -477,13 +545,16 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
                         }
                         return;
                     }
+                    permissionRetryCount = 0;
                     hasPublishedOnline = true;
                     lastHeartbeatAtMs = System.currentTimeMillis();
                     scheduleHeartbeat();
                 });
             });
         } else if (action == PresenceAction.GO_OFFLINE) {
+            transitionToken++;
             onlineTransitionInFlight = false;
+            cancelPermissionRetry();
             stopHeartbeat();
             writeOfflineNow(null);
         }
@@ -491,29 +562,63 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
 
     private void writeOfflineNow(Runnable onComplete) {
         final String uid = currentUid;
+        hasPublishedOnline = false;
         if (database == null || uid == null || !isTeacher) {
-            hasPublishedOnline = false;
             if (onComplete != null) {
                 onComplete.run();
             }
             return;
         }
+        final long epochSnapshot = sessionEpoch;
+        final long tokenSnapshot = ++transitionToken;
         final DatabaseReference presenceRef = database.getReference(Constants.RTDB_PRESENCE).child(uid);
         presenceRef.setValue(buildPresencePayload(false), (error, ref) -> {
             if (error == null) {
-                if (uid.equals(currentUid) && (!isForeground || isSigningOut)) {
-                    ref.onDisconnect().cancel();
+                if (epochSnapshot == sessionEpoch
+                        && uid.equals(currentUid)
+                        && (!isForeground || isSigningOut)) {
+                    ref.onDisconnect().cancel((cancelErr, cancelRef) -> {
+                        if (cancelErr != null) {
+                            Log.w(TAG, "onDisconnect cancel failed: " + cancelErr.getMessage());
+                        }
+                    });
                 }
             } else {
                 Log.w(TAG, "Failed to write offline presence: " + error.getMessage());
             }
-            if (uid.equals(currentUid)) {
-                hasPublishedOnline = false;
-            }
             if (onComplete != null) {
                 onComplete.run();
             }
+            // If user returned to foreground before the offline write completed, re-publish online immediately.
+            if (epochSnapshot == sessionEpoch
+                    && tokenSnapshot == transitionToken
+                    && uid.equals(currentUid)
+                    && shouldPublishOnline(true, isTeacher, isForeground, isConnected, isSigningOut)) {
+                syncPresenceState();
+            }
         });
+    }
+
+    private void maybeSchedulePermissionRetry(@NonNull DatabaseError error) {
+        if (error.getCode() != DatabaseError.PERMISSION_DENIED) {
+            return;
+        }
+        if (!shouldPublishOnline(currentUid != null, isTeacher, isForeground, isConnected, isSigningOut)) {
+            return;
+        }
+        if (permissionRetryCount >= MAX_PERMISSION_RETRIES) {
+            return;
+        }
+        long delayMs = INITIAL_PERMISSION_RETRY_DELAY_MS << permissionRetryCount;
+        permissionRetryCount++;
+        cancelPermissionRetry();
+        getMainHandler().postDelayed(permissionRetryRunnable, delayMs);
+    }
+
+    private void cancelPermissionRetry() {
+        if (mainHandler != null) {
+            mainHandler.removeCallbacks(permissionRetryRunnable);
+        }
     }
 
     private void scheduleHeartbeat() {
@@ -545,20 +650,25 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
             };
 
             isSigningOut = true;
+            transitionToken++;
             onlineTransitionInFlight = false;
+            hasPublishedOnline = false;
+            cancelPermissionRetry();
             stopHeartbeat();
-            detachConnectionListeners();
+            detachConnectedListener();
 
             final String uid = currentUid;
+            final long epochSnapshot = sessionEpoch;
             if (database == null || uid == null || !isTeacher) {
-                hasPublishedOnline = false;
                 finishOnce.run();
                 return;
             }
 
             final Handler handler = getMainHandler();
             final Runnable timeoutRunnable = () -> {
-                hasPublishedOnline = false;
+                if (epochSnapshot == sessionEpoch) {
+                    hasPublishedOnline = false;
+                }
                 finishOnce.run();
             };
             handler.postDelayed(timeoutRunnable, SIGNOUT_WRITE_TIMEOUT_MS);
@@ -567,13 +677,34 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
             presenceRef.setValue(buildPresencePayload(false), (error, ref) -> {
                 handler.removeCallbacks(timeoutRunnable);
                 if (error == null) {
-                    ref.onDisconnect().cancel();
+                    if (epochSnapshot == sessionEpoch && uid.equals(currentUid) && isSigningOut) {
+                        ref.onDisconnect().cancel((cancelErr, cancelRef) -> {
+                            if (cancelErr != null) {
+                                Log.w(TAG, "onDisconnect cancel on sign-out failed: " + cancelErr.getMessage());
+                            }
+                        });
+                    }
                 } else {
                     Log.w(TAG, "Failed to write offline presence before sign-out: " + error.getMessage());
                 }
-                hasPublishedOnline = false;
+                if (epochSnapshot == sessionEpoch) {
+                    hasPublishedOnline = false;
+                }
                 finishOnce.run();
             });
+        });
+    }
+
+    /**
+     * Resets the signing-out guard if {@code FirebaseAuth.signOut()} fails cleanly.
+     */
+    public void resetSigningOutState() {
+        runOnMainThread(() -> {
+            isSigningOut = false;
+            if (currentUid != null && isTeacher) {
+                attachConnectionListenersIfNeeded();
+                syncPresenceState();
+            }
         });
     }
 
@@ -590,9 +721,14 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
     @Override
     public void onStop(@NonNull LifecycleOwner owner) {
         isForeground = false;
+        transitionToken++;
+        boolean hadPendingOrLiveOnline = hasPublishedOnline || onlineTransitionInFlight;
         onlineTransitionInFlight = false;
+        cancelPermissionRetry();
         stopHeartbeat();
-        writeOfflineNow(null);
+        if (hadPendingOrLiveOnline && !isSigningOut) {
+            writeOfflineNow(null);
+        }
     }
 
     private synchronized Handler getMainHandler() {
@@ -611,8 +747,7 @@ public class TeacherPresenceManager implements DefaultLifecycleObserver {
     }
 
     private void logMissingRtdbUrlOnce(String message) {
-        if (!missingRtdbUrlLogged) {
-            missingRtdbUrlLogged = true;
+        if (missingRtdbUrlLogged.compareAndSet(false, true)) {
             Log.w(TAG, message);
         }
     }

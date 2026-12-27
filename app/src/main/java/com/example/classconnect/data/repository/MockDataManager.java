@@ -40,6 +40,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Thread-safe data manager providing offline mock capabilities and local JSON persistence
@@ -53,6 +55,7 @@ public class MockDataManager {
     private static MockDataManager instance;
     private final Handler mainHandler = createMainHandler();
     private final Object diskLock = new Object();
+    private final ExecutorService diskExecutor = Executors.newSingleThreadExecutor();
     private Context appContext;
 
     private final Map<String, User> users = new ConcurrentHashMap<>();
@@ -69,7 +72,7 @@ public class MockDataManager {
     private final Map<String, List<FirebaseRepository.DataCallback<List<DirectMessage>>>> messageListeners = new ConcurrentHashMap<>();
     private final Map<String, List<FirebaseRepository.DataCallback<TeacherPresence>>> presenceListeners = new ConcurrentHashMap<>();
 
-    private String currentUserId = null;
+    private volatile String currentUserId = null;
 
     /**
      * DTO for serializing the entire mock database state to JSON.
@@ -355,26 +358,28 @@ public class MockDataManager {
 
     private void saveStateToDisk() {
         if (appContext == null) return;
-        new Thread(() -> {
+        final Context context = appContext;
+        final DemoStoreData snapshot = new DemoStoreData();
+        synchronized (this) {
+            snapshot.users = new HashMap<>(users);
+            snapshot.passwords = new HashMap<>(passwords);
+            snapshot.classrooms = new HashMap<>(classrooms);
+            snapshot.members = new HashMap<>(members);
+            snapshot.assignments = new HashMap<>(assignments);
+            snapshot.submissions = new HashMap<>(submissions);
+            snapshot.announcements = new HashMap<>(announcements);
+            snapshot.materials = new HashMap<>(materials);
+            snapshot.directMessages = new HashMap<>(directMessages);
+            snapshot.reminders = new HashMap<>(reminders);
+            snapshot.presences = new HashMap<>(presences);
+        }
+        diskExecutor.execute(() -> {
             synchronized (diskLock) {
                 try {
-                    DemoStoreData data = new DemoStoreData();
-                    data.users = new HashMap<>(users);
-                    data.passwords = new HashMap<>(passwords);
-                    data.classrooms = new HashMap<>(classrooms);
-                    data.members = new HashMap<>(members);
-                    data.assignments = new HashMap<>(assignments);
-                    data.submissions = new HashMap<>(submissions);
-                    data.announcements = new HashMap<>(announcements);
-                    data.materials = new HashMap<>(materials);
-                    data.directMessages = new HashMap<>(directMessages);
-                    data.reminders = new HashMap<>(reminders);
-                    data.presences = new HashMap<>(presences);
-
                     Gson gson = new GsonBuilder().setPrettyPrinting().create();
-                    String json = gson.toJson(data);
+                    String json = gson.toJson(snapshot);
 
-                    File file = new File(appContext.getFilesDir(), PERSISTENCE_FILE_NAME);
+                    File file = new File(context.getFilesDir(), PERSISTENCE_FILE_NAME);
                     try (FileWriter writer = new FileWriter(file)) {
                         writer.write(json);
                     }
@@ -383,7 +388,7 @@ public class MockDataManager {
                     Log.e(TAG, "Failed to save demo store to disk: " + e.getMessage());
                 }
             }
-        }).start();
+        });
     }
 
     private synchronized void loadStateFromDisk() {
@@ -421,7 +426,18 @@ public class MockDataManager {
                 if (data.materials != null) materials.putAll(data.materials);
                 if (data.directMessages != null) directMessages.putAll(data.directMessages);
                 if (data.reminders != null) reminders.putAll(data.reminders);
-                if (data.presences != null) presences.putAll(data.presences);
+                if (data.presences != null) {
+                    for (Map.Entry<String, TeacherPresence> entry : data.presences.entrySet()) {
+                        TeacherPresence restored = entry.getValue();
+                        if (entry.getKey() != null && restored != null) {
+                            // Cold start clears ephemeral online state to match RTDB onDisconnect() parity.
+                            presences.put(entry.getKey(), new TeacherPresence(
+                                    restored.getTeacherId() != null ? restored.getTeacherId() : entry.getKey(),
+                                    false,
+                                    restored.getLastSeen()));
+                        }
+                    }
+                }
                 long now = System.currentTimeMillis();
                 for (User u : users.values()) {
                     if (u != null && u.getUserId() != null
@@ -1048,9 +1064,10 @@ public class MockDataManager {
         if (teacherId == null || teacherId.trim().isEmpty()) {
             return new TeacherPresence(teacherId, false, 0L);
         }
-        TeacherPresence stored = presences.get(teacherId);
+        String normalizedId = teacherId.trim();
+        TeacherPresence stored = presences.get(normalizedId);
         if (stored == null) {
-            return new TeacherPresence(teacherId, false, 0L);
+            return new TeacherPresence(normalizedId, false, 0L);
         }
         return new TeacherPresence(stored.getTeacherId(), stored.isOnline(), stored.getLastSeen());
     }
@@ -1081,13 +1098,21 @@ public class MockDataManager {
         list.add(callback);
 
         TeacherPresence initial = getTeacherPresenceSync(normalizedId);
-        post(() -> callback.onSuccess(
-                new TeacherPresence(initial.getTeacherId(), initial.isOnline(), initial.getLastSeen())));
+        post(() -> {
+            if (!list.contains(callback)) {
+                return;
+            }
+            callback.onSuccess(
+                    new TeacherPresence(initial.getTeacherId(), initial.isOnline(), initial.getLastSeen()));
+        });
 
         return () -> {
             List<FirebaseRepository.DataCallback<TeacherPresence>> listeners = presenceListeners.get(normalizedId);
             if (listeners != null) {
                 listeners.remove(callback);
+                if (listeners.isEmpty()) {
+                    presenceListeners.remove(normalizedId, listeners);
+                }
             }
         };
     }
@@ -1127,11 +1152,12 @@ public class MockDataManager {
         if (teacherId == null || teacherId.trim().isEmpty()) {
             return;
         }
-        List<FirebaseRepository.DataCallback<TeacherPresence>> listeners = presenceListeners.get(teacherId);
+        String normalizedId = teacherId.trim();
+        List<FirebaseRepository.DataCallback<TeacherPresence>> listeners = presenceListeners.get(normalizedId);
         if (listeners == null || listeners.isEmpty()) {
             return;
         }
-        TeacherPresence snapshot = getTeacherPresenceSync(teacherId);
+        TeacherPresence snapshot = getTeacherPresenceSync(normalizedId);
         post(() -> {
             for (FirebaseRepository.DataCallback<TeacherPresence> cb : listeners) {
                 cb.onSuccess(new TeacherPresence(

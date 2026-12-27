@@ -62,6 +62,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
     private final List<String> currentTeacherIds = new ArrayList<>();
     private boolean isActivityStarted = false;
     private boolean teachersExpanded = true;
+    private boolean isLoggingOut = false;
     private final Handler relativeTimeHandler = new Handler(Looper.getMainLooper());
     private final Runnable relativeTimeTickRunnable = new Runnable() {
         @Override
@@ -204,6 +205,9 @@ public class StudentDashboardActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (userId == null || isFinishing() || isDestroyed()) {
+            return;
+        }
         if (binding.bottomNavigation != null) {
             binding.bottomNavigation.setSelectedItemId(com.example.classconnect.R.id.nav_classes);
         }
@@ -220,11 +224,20 @@ public class StudentDashboardActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         detachPresenceListeners();
+        if (binding != null && binding.ivTeachersChevron != null) {
+            binding.ivTeachersChevron.animate().cancel();
+        }
         super.onDestroy();
     }
 
     private void loadUserData() {
+        if (userId == null) {
+            return;
+        }
         firebaseRepository.getUserData(userId, user -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             if (user != null) {
                 String welcomeMessage = "Welcome, " + user.getFullName() + "!";
                 binding.tvWelcome.setText(welcomeMessage);
@@ -324,7 +337,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
         renderTeacherPresenceList(false);
 
         if (isActivityStarted) {
-            attachPresenceListeners();
+            syncPresenceListenersDiff();
         }
 
         List<String> requestedIds = new ArrayList<>(currentTeacherIds);
@@ -342,7 +355,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
             if (overlapsCurrent) {
                 renderTeacherPresenceList(false);
                 if (isActivityStarted && presenceListeners.isEmpty()) {
-                    attachPresenceListeners();
+                    syncPresenceListenersDiff();
                 }
             }
         });
@@ -350,11 +363,35 @@ public class StudentDashboardActivity extends AppCompatActivity {
 
     private void attachPresenceListeners() {
         detachPresenceListeners();
+        syncPresenceListenersDiff();
+    }
+
+    private void syncPresenceListenersDiff() {
+        java.util.Iterator<Map.Entry<String, ListenerRegistration>> it = presenceListeners.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, ListenerRegistration> entry = it.next();
+            if (!currentTeacherIds.contains(entry.getKey())) {
+                ListenerRegistration oldReg = entry.getValue();
+                if (oldReg != null) {
+                    try {
+                        oldReg.remove();
+                    } catch (Exception ignored) {
+                        // Best-effort listener cleanup during diff
+                    }
+                }
+                it.remove();
+            }
+        }
+
         for (String teacherId : currentTeacherIds) {
+            if (presenceListeners.containsKey(teacherId)) {
+                continue;
+            }
             ListenerRegistration registration = firebaseRepository.observeTeacherPresence(
                     teacherId,
                     presence -> {
-                        if (isFinishing() || isDestroyed() || !isActivityStarted) {
+                        if (isFinishing() || isDestroyed() || !isActivityStarted
+                                || !currentTeacherIds.contains(teacherId)) {
                             return;
                         }
                         if (presence != null) {
@@ -368,6 +405,7 @@ public class StudentDashboardActivity extends AppCompatActivity {
                 presenceListeners.put(teacherId, registration);
             }
         }
+        relativeTimeHandler.removeCallbacks(relativeTimeTickRunnable);
         if (!currentTeacherIds.isEmpty()) {
             relativeTimeHandler.postDelayed(relativeTimeTickRunnable, RELATIVE_TIME_REFRESH_MS);
         }
@@ -417,9 +455,20 @@ public class StudentDashboardActivity extends AppCompatActivity {
         }
 
         int onlineCount = onlineItems.size();
+        java.util.Comparator<TeacherStatusItem> byNameAsc = (a, b) -> {
+            String na = a.getFullName() != null ? a.getFullName() : "";
+            String nb = b.getFullName() != null ? b.getFullName() : "";
+            int cmp = na.compareToIgnoreCase(nb);
+            return cmp != 0 ? cmp : String.valueOf(a.getTeacherId()).compareTo(String.valueOf(b.getTeacherId()));
+        };
+        onlineItems.sort(byNameAsc);
+        offlineItems.sort(byNameAsc);
+
         List<TeacherStatusItem> sortedItems = new ArrayList<>(onlineCount + offlineItems.size());
         sortedItems.addAll(onlineItems);
         sortedItems.addAll(offlineItems);
+
+        teacherPresenceAdapter.setServerNowMs(serverNow);
 
         if (onlineCount > 0) {
             binding.tvTeachersOnlineSummary.setText(
@@ -434,10 +483,10 @@ public class StudentDashboardActivity extends AppCompatActivity {
                     ContextCompat.getColor(this, R.color.text_secondary));
         }
 
-        if (forceRefreshRelativeLabels) {
+        if (forceRefreshRelativeLabels && teachersExpanded) {
             teacherPresenceAdapter.submitList(sortedItems, () -> {
-                if (!isFinishing() && !isDestroyed()) {
-                    teacherPresenceAdapter.refreshPresenceLabels();
+                if (!isFinishing() && !isDestroyed() && isActivityStarted && teachersExpanded) {
+                    teacherPresenceAdapter.refreshPresenceLabels(firebaseRepository.getEstimatedServerNowMs());
                 }
             });
         } else {
@@ -476,6 +525,11 @@ public class StudentDashboardActivity extends AppCompatActivity {
                     .setTitle("Logout")
                     .setMessage("Are you sure you want to log out of ClassConnect?")
                     .setPositiveButton("Logout", (dialog, which) -> {
+                        if (isLoggingOut) {
+                            return;
+                        }
+                        isLoggingOut = true;
+                        detachPresenceListeners();
                         firebaseRepository.signOut(() -> {
                             if (!isFinishing() && !isDestroyed()) {
                                 navigateToLogin();
