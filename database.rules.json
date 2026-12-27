@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "teacher_roles": {
+      ".read": false,
+      ".write": false
+    },
+    "teacher_students": {
+      ".read": false,
+      ".write": false
+    },
+    "presence": {
+      ".read": false,
+      ".write": false,
+      "$teacherId": {
+        ".read": "auth != null && (auth.uid === $teacherId || root.child('teacher_students').child($teacherId).child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === $teacherId && (auth.token.role === 'teacher' || root.child('teacher_roles').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['online', 'lastSeen'])",
+        "online": {
+          ".validate": "newData.isBoolean()"
+        },
+        "lastSeen": {
+          ".validate": "newData.isNumber() && newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

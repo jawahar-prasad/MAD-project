@@ -16,6 +16,13 @@ public final class Constants {
     public static final String COLLECTION_LEARNING_MATERIALS = "learning_materials";
     public static final String COLLECTION_DIRECT_MESSAGES = "direct_messages";
     public static final String COLLECTION_REMINDERS = "reminders";
+    public static final String COLLECTION_TEACHER_PROFILES = "teacher_profiles";
+    public static final String SUBCOLLECTION_AUTHORIZED_STUDENTS = "authorized_students";
+
+    // Realtime Database Paths
+    public static final String RTDB_PRESENCE = "presence";
+    public static final String RTDB_TEACHER_ROLES = "teacher_roles";
+    public static final String RTDB_TEACHER_STUDENTS = "teacher_students";
 
     // User Roles
     public static final String ROLE_TEACHER = "teacher";
@@ -73,4 +80,8 @@ public final class Constants {
     public static final String FIELD_PROFILE_PIC_URL = "profilePicUrl";
     public static final String FIELD_STATUS = "status";
     public static final String FIELD_REMINDER_TIME = "reminderTime";
+    public static final String FIELD_ONLINE = "online";
+    public static final String FIELD_LAST_SEEN = "lastSeen";
+    public static final String FIELD_TEACHER_NAME = "fullName";
+    public static final String FIELD_UPDATED_AT = "updatedAt";
 }
