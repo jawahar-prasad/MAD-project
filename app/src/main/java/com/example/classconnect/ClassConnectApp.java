@@ -5,6 +5,7 @@ import android.content.Context;
 
 import com.example.classconnect.data.repository.MockDataManager;
 import com.example.classconnect.utils.AppConfig;
+import com.example.classconnect.utils.TeacherPresenceManager;
 
 public class ClassConnectApp extends Application {
 
@@ -17,6 +18,8 @@ public class ClassConnectApp extends Application {
 
         if (AppConfig.DEMO_MODE) {
             MockDataManager.getInstance().init(this);
+        } else {
+            TeacherPresenceManager.getInstance().init();
         }
     }
 
