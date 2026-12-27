@@ -95,4 +95,17 @@
     <string name="reminder_channel_name">Assignment Reminders</string>
     <string name="reminder_channel_desc">Local fallback alerts for scheduled assignment reminders</string>
     <string name="reminder_permission_denied">Notification permission denied. Your email reminder is saved, but local alerts will not show.</string>
+
+    <!-- Teacher Presence -->
+    <string name="teachers_section_title">Your Teachers</string>
+    <string name="teachers_online_count">%1$d Online</string>
+    <string name="teachers_all_offline">All Offline</string>
+    <string name="teacher_status_active">ACTIVE</string>
+    <string name="teacher_status_offline">OFFLINE</string>
+    <string name="teacher_status_offline_label">Offline</string>
+    <string name="teacher_available_now">Available now</string>
+    <string name="teacher_last_seen_format">Last seen %1$s</string>
+    <string name="teacher_name_fallback">Teacher</string>
+    <string name="teacher_avatar_desc">Teacher avatar</string>
+    <string name="teachers_toggle_desc">Toggle teachers list</string>
 </resources>
