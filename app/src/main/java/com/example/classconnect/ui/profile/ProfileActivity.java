@@ -218,12 +218,15 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void performLogout() {
-        FirebaseRepository.getInstance().signOut();
-
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
+        FirebaseRepository.getInstance().signOut(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            Intent intent = new Intent(this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+        });
     }
 
     private void showAboutDialog() {

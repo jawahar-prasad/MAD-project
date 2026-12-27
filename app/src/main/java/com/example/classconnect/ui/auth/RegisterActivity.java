@@ -14,6 +14,9 @@ import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityRegisterBinding;
 import com.example.classconnect.ui.dashboard.StudentDashboardActivity;
 import com.example.classconnect.ui.dashboard.TeacherDashboardActivity;
+import com.example.classconnect.utils.AppConfig;
+import com.example.classconnect.utils.Constants;
+import com.example.classconnect.utils.TeacherPresenceManager;
 
 public class RegisterActivity extends AppCompatActivity {
 
@@ -105,6 +108,9 @@ public class RegisterActivity extends AppCompatActivity {
                 binding.btnRegister.setEnabled(true);
                 Toast.makeText(RegisterActivity.this,
                         "Registration successful!", Toast.LENGTH_SHORT).show();
+                if (Constants.ROLE_TEACHER.equalsIgnoreCase(role) && !AppConfig.DEMO_MODE) {
+                    TeacherPresenceManager.getInstance().refreshPresence();
+                }
                 navigateToDashboard(role);
             }
 

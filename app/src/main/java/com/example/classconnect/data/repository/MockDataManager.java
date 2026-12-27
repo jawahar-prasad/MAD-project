@@ -14,6 +14,8 @@ import com.example.classconnect.data.model.DirectMessage;
 import com.example.classconnect.data.model.LearningMaterial;
 import com.example.classconnect.data.model.Reminder;
 import com.example.classconnect.data.model.Submission;
+import com.example.classconnect.data.model.TeacherPresence;
+import com.example.classconnect.data.model.TeacherProfile;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.utils.AppConfig;
 import com.example.classconnect.utils.Constants;
@@ -31,6 +33,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,7 +51,7 @@ public class MockDataManager {
     private static final String PERSISTENCE_FILE_NAME = "classconnect_demo_store.json";
 
     private static MockDataManager instance;
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mainHandler = createMainHandler();
     private final Object diskLock = new Object();
     private Context appContext;
 
@@ -62,7 +65,9 @@ public class MockDataManager {
     private final Map<String, LearningMaterial> materials = new ConcurrentHashMap<>();
     private final Map<String, DirectMessage> directMessages = new ConcurrentHashMap<>();
     private final Map<String, Reminder> reminders = new ConcurrentHashMap<>();
+    private final Map<String, TeacherPresence> presences = new ConcurrentHashMap<>();
     private final Map<String, List<FirebaseRepository.DataCallback<List<DirectMessage>>>> messageListeners = new ConcurrentHashMap<>();
+    private final Map<String, List<FirebaseRepository.DataCallback<TeacherPresence>>> presenceListeners = new ConcurrentHashMap<>();
 
     private String currentUserId = null;
 
@@ -80,6 +85,7 @@ public class MockDataManager {
         public Map<String, LearningMaterial> materials;
         public Map<String, DirectMessage> directMessages;
         public Map<String, Reminder> reminders;
+        public Map<String, TeacherPresence> presences;
     }
 
     private MockDataManager() {
@@ -98,8 +104,21 @@ public class MockDataManager {
         loadStateFromDisk();
     }
 
+    private static Handler createMainHandler() {
+        try {
+            Looper mainLooper = Looper.getMainLooper();
+            return mainLooper != null ? new Handler(mainLooper) : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private void post(Runnable r) {
-        mainHandler.post(r);
+        if (mainHandler != null) {
+            mainHandler.post(r);
+        } else {
+            r.run();
+        }
     }
 
     // ======================== Seed & Persistence ========================
@@ -119,6 +138,9 @@ public class MockDataManager {
         );
         users.put(teacherPriya.getUserId(), teacherPriya);
         passwords.put(AppConfig.DEMO_TEACHER_EMAIL.toLowerCase(), AppConfig.DEMO_TEACHER_PASSWORD);
+        presences.put(
+                AppConfig.DEMO_TEACHER_ID,
+                new TeacherPresence(AppConfig.DEMO_TEACHER_ID, false, now - (15 * 60_000L)));
 
         User studentArjun = new User(
                 AppConfig.DEMO_STUDENT_ID,
@@ -347,6 +369,7 @@ public class MockDataManager {
                     data.materials = new HashMap<>(materials);
                     data.directMessages = new HashMap<>(directMessages);
                     data.reminders = new HashMap<>(reminders);
+                    data.presences = new HashMap<>(presences);
 
                     Gson gson = new GsonBuilder().setPrettyPrinting().create();
                     String json = gson.toJson(data);
@@ -386,6 +409,7 @@ public class MockDataManager {
                 materials.clear();
                 directMessages.clear();
                 reminders.clear();
+                presences.clear();
 
                 if (data.users != null) users.putAll(data.users);
                 if (data.passwords != null) passwords.putAll(data.passwords);
@@ -397,6 +421,17 @@ public class MockDataManager {
                 if (data.materials != null) materials.putAll(data.materials);
                 if (data.directMessages != null) directMessages.putAll(data.directMessages);
                 if (data.reminders != null) reminders.putAll(data.reminders);
+                if (data.presences != null) presences.putAll(data.presences);
+                long now = System.currentTimeMillis();
+                for (User u : users.values()) {
+                    if (u != null && u.getUserId() != null
+                            && Constants.ROLE_TEACHER.equalsIgnoreCase(u.getRole())
+                            && !presences.containsKey(u.getUserId())) {
+                        presences.put(
+                                u.getUserId(),
+                                new TeacherPresence(u.getUserId(), false, now - (15 * 60_000L)));
+                    }
+                }
                 Log.d(TAG, "Demo state loaded from disk with " + classrooms.size() + " classrooms.");
             } else {
                 seedInitialData();
@@ -420,10 +455,14 @@ public class MockDataManager {
         materials.clear();
         directMessages.clear();
         reminders.clear();
+        presences.clear();
         this.currentUserId = null;
 
         seedInitialData();
         saveStateToDisk();
+        for (String teacherId : new HashSet<>(presenceListeners.keySet())) {
+            notifyPresenceListeners(teacherId);
+        }
     }
 
     // ======================== Session & Auth ========================
@@ -449,7 +488,14 @@ public class MockDataManager {
     }
 
     public void signOut() {
+        String outgoingUid = this.currentUserId;
         this.currentUserId = null;
+        if (outgoingUid != null) {
+            User outgoingUser = users.get(outgoingUid);
+            if (outgoingUser != null && Constants.ROLE_TEACHER.equalsIgnoreCase(outgoingUser.getRole())) {
+                setTeacherDemoPresence(outgoingUid, false);
+            }
+        }
     }
 
     public void loginUser(String email, String password, FirebaseRepository.AuthCallback callback) {
@@ -477,6 +523,9 @@ public class MockDataManager {
 
             if (matchedUser != null) {
                 this.currentUserId = matchedUser.getUserId();
+                if (Constants.ROLE_TEACHER.equalsIgnoreCase(matchedUser.getRole())) {
+                    setTeacherDemoPresence(matchedUser.getUserId(), true);
+                }
                 if (callback != null) callback.onSuccess(matchedUser);
             } else {
                 if (callback != null) callback.onFailure("User profile data not found");
@@ -499,8 +548,15 @@ public class MockDataManager {
             users.put(newUid, newUser);
             passwords.put(lowerEmail, password);
             this.currentUserId = newUid;
+            boolean isTeacher = Constants.ROLE_TEACHER.equalsIgnoreCase(role);
+            if (isTeacher) {
+                presences.put(newUid, new TeacherPresence(newUid, true, System.currentTimeMillis()));
+            }
 
             saveStateToDisk();
+            if (isTeacher) {
+                notifyPresenceListeners(newUid);
+            }
 
             if (listener != null) listener.onSuccess();
         });
@@ -984,6 +1040,106 @@ public class MockDataManager {
         for (FirebaseRepository.DataCallback<List<DirectMessage>> cb : listeners) {
             cb.onSuccess(new ArrayList<>(snapshot));
         }
+    }
+
+    // ======================== Teacher Presence & Profiles ========================
+
+    public TeacherPresence getTeacherPresenceSync(String teacherId) {
+        if (teacherId == null || teacherId.trim().isEmpty()) {
+            return new TeacherPresence(teacherId, false, 0L);
+        }
+        TeacherPresence stored = presences.get(teacherId);
+        if (stored == null) {
+            return new TeacherPresence(teacherId, false, 0L);
+        }
+        return new TeacherPresence(stored.getTeacherId(), stored.isOnline(), stored.getLastSeen());
+    }
+
+    public void setTeacherDemoPresence(String teacherId, boolean online) {
+        setTeacherDemoPresence(teacherId, online, System.currentTimeMillis());
+    }
+
+    public void setTeacherDemoPresence(String teacherId, boolean online, long lastSeen) {
+        if (teacherId == null || teacherId.trim().isEmpty()) {
+            return;
+        }
+        String normalizedId = teacherId.trim();
+        presences.put(normalizedId, new TeacherPresence(normalizedId, online, lastSeen));
+        saveStateToDisk();
+        notifyPresenceListeners(normalizedId);
+    }
+
+    public ListenerRegistration observeTeacherPresence(
+            String teacherId,
+            FirebaseRepository.DataCallback<TeacherPresence> callback) {
+        if (teacherId == null || teacherId.trim().isEmpty() || callback == null) {
+            return () -> {};
+        }
+        String normalizedId = teacherId.trim();
+        List<FirebaseRepository.DataCallback<TeacherPresence>> list =
+                presenceListeners.computeIfAbsent(normalizedId, k -> new CopyOnWriteArrayList<>());
+        list.add(callback);
+
+        TeacherPresence initial = getTeacherPresenceSync(normalizedId);
+        post(() -> callback.onSuccess(
+                new TeacherPresence(initial.getTeacherId(), initial.isOnline(), initial.getLastSeen())));
+
+        return () -> {
+            List<FirebaseRepository.DataCallback<TeacherPresence>> listeners = presenceListeners.get(normalizedId);
+            if (listeners != null) {
+                listeners.remove(callback);
+            }
+        };
+    }
+
+    public void getTeacherProfilesByIds(
+            List<String> teacherIds,
+            FirebaseRepository.DataCallback<Map<String, TeacherProfile>> callback) {
+        if (callback == null) {
+            return;
+        }
+        post(() -> {
+            Map<String, TeacherProfile> profiles = new HashMap<>();
+            if (teacherIds != null && !teacherIds.isEmpty()) {
+                Set<String> uniqueIds = new LinkedHashSet<>();
+                for (String id : teacherIds) {
+                    if (id != null && !id.trim().isEmpty()) {
+                        uniqueIds.add(id.trim());
+                    }
+                }
+                for (String id : uniqueIds) {
+                    User u = users.get(id);
+                    if (u != null && Constants.ROLE_TEACHER.equalsIgnoreCase(u.getRole())) {
+                        profiles.put(id, new TeacherProfile(
+                                id,
+                                u.getFullName(),
+                                u.getProfilePicUrl(),
+                                u.getCreatedAt()
+                        ));
+                    }
+                }
+            }
+            callback.onSuccess(profiles);
+        });
+    }
+
+    private void notifyPresenceListeners(String teacherId) {
+        if (teacherId == null || teacherId.trim().isEmpty()) {
+            return;
+        }
+        List<FirebaseRepository.DataCallback<TeacherPresence>> listeners = presenceListeners.get(teacherId);
+        if (listeners == null || listeners.isEmpty()) {
+            return;
+        }
+        TeacherPresence snapshot = getTeacherPresenceSync(teacherId);
+        post(() -> {
+            for (FirebaseRepository.DataCallback<TeacherPresence> cb : listeners) {
+                cb.onSuccess(new TeacherPresence(
+                        snapshot.getTeacherId(),
+                        snapshot.isOnline(),
+                        snapshot.getLastSeen()));
+            }
+        });
     }
 
     // ======================== File Storage ========================

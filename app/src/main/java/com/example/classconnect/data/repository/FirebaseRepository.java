@@ -1,6 +1,7 @@
 package com.example.classconnect.data.repository;
 
 import android.net.Uri;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -12,9 +13,12 @@ import com.example.classconnect.data.model.DirectMessage;
 import com.example.classconnect.data.model.LearningMaterial;
 import com.example.classconnect.data.model.Reminder;
 import com.example.classconnect.data.model.Submission;
+import com.example.classconnect.data.model.TeacherPresence;
+import com.example.classconnect.data.model.TeacherProfile;
 import com.example.classconnect.data.model.User;
 import com.example.classconnect.utils.AppConfig;
 import com.example.classconnect.utils.Constants;
+import com.example.classconnect.utils.TeacherPresenceManager;
 
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnSuccessListener;
@@ -22,6 +26,11 @@ import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
@@ -38,6 +47,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -63,8 +73,12 @@ public class FirebaseRepository {
         void onFailure(String errorMessage);
     }
 
+    private static final String TAG = "FirebaseRepository";
+
     private static FirebaseRepository instance;
 
+    private final boolean demoMode;
+    private final MockDataManager mockDataManager;
     private final FirebaseAuth firebaseAuth;
     private final FirebaseFirestore firebaseFirestore;
     private final FirebaseStorage firebaseStorage;
@@ -73,9 +87,23 @@ public class FirebaseRepository {
     private static final int CLASSROOM_CODE_LENGTH = 6;
 
     private FirebaseRepository() {
+        demoMode = AppConfig.DEMO_MODE;
+        mockDataManager = AppConfig.DEMO_MODE ? MockDataManager.getInstance() : null;
         firebaseAuth = FirebaseAuth.getInstance();
         firebaseFirestore = FirebaseFirestore.getInstance();
         firebaseStorage = FirebaseStorage.getInstance();
+    }
+
+    FirebaseRepository(boolean demoMode, MockDataManager mockDataManager) {
+        this.demoMode = demoMode;
+        this.mockDataManager = mockDataManager;
+        this.firebaseAuth = null;
+        this.firebaseFirestore = null;
+        this.firebaseStorage = null;
+    }
+
+    private MockDataManager getMockDataManager() {
+        return this.mockDataManager != null ? this.mockDataManager : MockDataManager.getInstance();
     }
 
     public static synchronized FirebaseRepository getInstance() {
@@ -1338,15 +1366,137 @@ public class FirebaseRepository {
 
 
 
+    // ======================== Teacher Presence & Profiles ========================
+
+    public long getEstimatedServerNowMs() {
+        return demoMode
+                ? System.currentTimeMillis()
+                : TeacherPresenceManager.getInstance().getServerNowMs();
+    }
+
+    public void getTeacherProfiles(List<String> teacherIds, DataCallback<Map<String, TeacherProfile>> callback) {
+        if (callback == null) {
+            return;
+        }
+        if (teacherIds == null || teacherIds.isEmpty()) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+        Set<String> uniqueIds = new LinkedHashSet<>();
+        for (String id : teacherIds) {
+            if (id != null && !id.trim().isEmpty()) {
+                uniqueIds.add(id.trim());
+            }
+        }
+        if (uniqueIds.isEmpty()) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+        if (demoMode) {
+            getMockDataManager().getTeacherProfilesByIds(new ArrayList<>(uniqueIds), callback);
+            return;
+        }
+        if (firebaseFirestore == null) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+
+        Map<String, TeacherProfile> results = new ConcurrentHashMap<>();
+        AtomicInteger remaining = new AtomicInteger(uniqueIds.size());
+        for (String tid : uniqueIds) {
+            firebaseFirestore.collection(Constants.COLLECTION_TEACHER_PROFILES)
+                    .document(tid)
+                    .get()
+                    .addOnSuccessListener(snap -> {
+                        if (snap != null && snap.exists()) {
+                            TeacherProfile profile = snap.toObject(TeacherProfile.class);
+                            if (profile != null) {
+                                if (profile.getTeacherId() == null || profile.getTeacherId().trim().isEmpty()) {
+                                    profile.setTeacherId(snap.getId());
+                                }
+                                results.put(tid, profile);
+                            }
+                        }
+                        if (remaining.decrementAndGet() == 0) {
+                            callback.onSuccess(new HashMap<>(results));
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        Log.w(TAG, "Failed to fetch teacher profile for " + tid + ": " + e.getMessage());
+                        if (remaining.decrementAndGet() == 0) {
+                            callback.onSuccess(new HashMap<>(results));
+                        }
+                    });
+        }
+    }
+
+    public ListenerRegistration observeTeacherPresence(String teacherId, DataCallback<TeacherPresence> callback) {
+        if (teacherId == null || teacherId.trim().isEmpty() || callback == null) {
+            return () -> {};
+        }
+        String normalizedId = teacherId.trim();
+        if (demoMode) {
+            return getMockDataManager().observeTeacherPresence(normalizedId, callback);
+        }
+
+        FirebaseDatabase db = TeacherPresenceManager.getInstance().getDatabaseOrNull();
+        if (db == null) {
+            callback.onSuccess(new TeacherPresence(normalizedId, false, 0L));
+            return () -> {};
+        }
+
+        DatabaseReference ref = db.getReference(Constants.RTDB_PRESENCE).child(normalizedId);
+        ValueEventListener listener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                boolean online = Boolean.TRUE.equals(
+                        snapshot.child(Constants.FIELD_ONLINE).getValue(Boolean.class));
+                Object lastSeenValue = snapshot.child(Constants.FIELD_LAST_SEEN).getValue();
+                long lastSeen = lastSeenValue instanceof Number ? ((Number) lastSeenValue).longValue() : 0L;
+                callback.onSuccess(new TeacherPresence(normalizedId, online, lastSeen));
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                Log.w(TAG, "Presence listener cancelled for " + normalizedId + ": " + error.getMessage());
+                callback.onSuccess(new TeacherPresence(normalizedId, false, 0L));
+            }
+        };
+        ref.addValueEventListener(listener);
+        return () -> ref.removeEventListener(listener);
+    }
+
     // ======================== Sign Out ========================
 
     public void signOut() {
-        if (AppConfig.DEMO_MODE) {
-            MockDataManager.getInstance().signOut();
+        signOut(null);
+    }
+
+    public void signOut(Runnable onComplete) {
+        if (demoMode) {
+            getMockDataManager().signOut();
+            if (firebaseAuth != null) {
+                try {
+                    firebaseAuth.signOut();
+                } catch (Exception ignored) {
+                }
+            }
+            if (onComplete != null) {
+                onComplete.run();
+            }
+            return;
         }
-        try {
-            firebaseAuth.signOut();
-        } catch (Exception ignored) {}
+        TeacherPresenceManager.getInstance().goOfflineBeforeSignOut(() -> {
+            if (firebaseAuth != null) {
+                try {
+                    firebaseAuth.signOut();
+                } catch (Exception ignored) {
+                }
+            }
+            if (onComplete != null) {
+                onComplete.run();
+            }
+        });
     }
 
     // ======================== Utility ========================

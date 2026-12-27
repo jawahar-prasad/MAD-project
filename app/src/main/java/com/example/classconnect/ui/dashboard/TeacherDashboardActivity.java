@@ -22,6 +22,7 @@ import com.example.classconnect.ui.classroom.CreateClassroomActivity;
 import com.example.classconnect.ui.profile.ProfileActivity;
 import com.example.classconnect.utils.AppConfig;
 import com.example.classconnect.utils.Constants;
+import com.example.classconnect.utils.TeacherPresenceManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +49,9 @@ public class TeacherDashboardActivity extends AppCompatActivity {
             return;
         }
         userId = firebaseRepository.getCurrentUserId();
+        if (!AppConfig.DEMO_MODE) {
+            TeacherPresenceManager.getInstance().refreshPresence();
+        }
 
         // Set up toolbar
         setSupportActionBar(binding.toolbar);
@@ -195,10 +199,12 @@ public class TeacherDashboardActivity extends AppCompatActivity {
             new MaterialAlertDialogBuilder(this)
                     .setTitle("Logout")
                     .setMessage("Are you sure you want to log out of ClassConnect?")
-                    .setPositiveButton("Logout", (dialog, which) -> {
-                        firebaseRepository.signOut();
-                        navigateToLogin();
-                    })
+                    .setPositiveButton("Logout", (dialog, which) ->
+                            firebaseRepository.signOut(() -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    navigateToLogin();
+                                }
+                            }))
                     .setNegativeButton("Cancel", null)
                     .show();
             return true;
