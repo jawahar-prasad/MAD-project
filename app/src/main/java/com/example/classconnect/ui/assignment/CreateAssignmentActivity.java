@@ -15,7 +15,6 @@ import com.example.classconnect.utils.Constants;
 import com.example.classconnect.utils.DateUtils;
 import com.google.android.material.timepicker.MaterialTimePicker;
 import com.google.android.material.timepicker.TimeFormat;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.Calendar;
 import java.util.UUID;

@@ -1,6 +1,7 @@
 package com.example.classconnect.adapters;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -10,6 +11,7 @@ import com.example.classconnect.data.model.LearningMaterial;
 import com.example.classconnect.databinding.ItemMaterialBinding;
 
 import java.util.List;
+import java.util.Locale;
 
 public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHolder> {
 
@@ -36,9 +38,17 @@ public class MaterialAdapter extends RecyclerView.Adapter<MaterialAdapter.ViewHo
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         LearningMaterial material = materials.get(position);
-        holder.binding.tvTitle.setText(material.getTitle());
-        holder.binding.tvDescription.setText(material.getDescription());
-        holder.binding.tvFileType.setText(material.getFileType());
+        holder.binding.tvTitle.setText(material.getTitle() != null ? material.getTitle() : "");
+        String description = material.getDescription() != null ? material.getDescription().trim() : "";
+        if (description.isEmpty()) {
+            holder.binding.tvDescription.setVisibility(View.GONE);
+        } else {
+            holder.binding.tvDescription.setVisibility(View.VISIBLE);
+            holder.binding.tvDescription.setText(description);
+        }
+        String fileType = material.getFileType() != null ? material.getFileType().trim() : "";
+        holder.binding.tvFileType.setText(
+                fileType.isEmpty() ? "FILE" : fileType.toUpperCase(Locale.ROOT));
         holder.itemView.setOnClickListener(v -> listener.onItemClick(material));
     }
 

@@ -22,6 +22,7 @@ import com.example.classconnect.utils.AppConfig;
 import com.example.classconnect.utils.Constants;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public class ProfileActivity extends AppCompatActivity {
@@ -86,7 +87,7 @@ public class ProfileActivity extends AppCompatActivity {
                     String name = user.getFullName() != null ? user.getFullName() : user.getName();
                     binding.tvName.setText(name != null ? name : "N/A");
                     binding.tvEmail.setText(user.getEmail() != null ? user.getEmail() : "N/A");
-                    String role = user.getRole() != null ? user.getRole().toUpperCase() : "N/A";
+                    String role = user.getRole() != null ? user.getRole().toUpperCase(Locale.ROOT) : "N/A";
                     if (com.example.classconnect.utils.AppConfig.DEMO_MODE) {
                         binding.tvRole.setText(role + " (DEMO)");
                     } else {

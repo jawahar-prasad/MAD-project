@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -140,7 +141,7 @@ public class MockDataManager {
                 now - (day * 30)
         );
         users.put(teacherPriya.getUserId(), teacherPriya);
-        passwords.put(AppConfig.DEMO_TEACHER_EMAIL.toLowerCase(), AppConfig.DEMO_TEACHER_PASSWORD);
+        passwords.put(AppConfig.DEMO_TEACHER_EMAIL.toLowerCase(Locale.ROOT), AppConfig.DEMO_TEACHER_PASSWORD);
         presences.put(
                 AppConfig.DEMO_TEACHER_ID,
                 new TeacherPresence(AppConfig.DEMO_TEACHER_ID, false, now - (15 * 60_000L)));
@@ -154,7 +155,7 @@ public class MockDataManager {
                 now - (day * 25)
         );
         users.put(studentArjun.getUserId(), studentArjun);
-        passwords.put(AppConfig.DEMO_STUDENT_EMAIL.toLowerCase(), AppConfig.DEMO_STUDENT_PASSWORD);
+        passwords.put(AppConfig.DEMO_STUDENT_EMAIL.toLowerCase(Locale.ROOT), AppConfig.DEMO_STUDENT_PASSWORD);
 
         User studentNeha = new User(
                 AppConfig.DEMO_STUDENT_2_ID,
@@ -165,7 +166,7 @@ public class MockDataManager {
                 now - (day * 20)
         );
         users.put(studentNeha.getUserId(), studentNeha);
-        passwords.put(AppConfig.DEMO_STUDENT_2_EMAIL.toLowerCase(), AppConfig.DEMO_STUDENT_2_PASSWORD);
+        passwords.put(AppConfig.DEMO_STUDENT_2_EMAIL.toLowerCase(Locale.ROOT), AppConfig.DEMO_STUDENT_2_PASSWORD);
 
         // 2. Classrooms
         List<String> cs401Students = new ArrayList<>();
@@ -516,7 +517,7 @@ public class MockDataManager {
 
     public void loginUser(String email, String password, FirebaseRepository.AuthCallback callback) {
         post(() -> {
-            String lowerEmail = email.trim().toLowerCase();
+            String lowerEmail = email.trim().toLowerCase(Locale.ROOT);
             String storedPassword = passwords.get(lowerEmail);
 
             if (storedPassword == null) {
@@ -552,7 +553,7 @@ public class MockDataManager {
     public void registerUser(String email, String password, String fullName, String role,
                              FirebaseRepository.OnRegistrationCompleteListener listener) {
         post(() -> {
-            String lowerEmail = email.trim().toLowerCase();
+            String lowerEmail = email.trim().toLowerCase(Locale.ROOT);
             if (passwords.containsKey(lowerEmail)) {
                 if (listener != null) listener.onFailure("An account with this email already exists");
                 return;

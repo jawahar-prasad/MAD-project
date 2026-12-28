@@ -10,13 +10,16 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/AppleToolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
-        app:title="Upload Material"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/white" />
+        app:title="Upload material"
+        app:navigationIcon="?attr/homeAsUpIndicator" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="@color/divider" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -28,50 +31,50 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/screen_padding_lg">
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/CardStyle"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardElevation="2dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="@dimen/space_xl">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Resource Details"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Resource details"
+                        android:textSize="@dimen/text_headline"
                         android:textColor="@color/text_primary"
-                        android:layout_marginBottom="16dp" />
+                        android:layout_marginBottom="@dimen/space_lg" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/InputField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Material Title (e.g. Lecture Notes 1)"
-                        android:layout_marginBottom="12dp">
+                        android:hint="Title"
+                        android:layout_marginBottom="@dimen/space_md">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textCapSentences"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/text_body" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/InputField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Description (Topics covered, readings...)"
-                        android:layout_marginBottom="16dp">
+                        android:hint="Description (optional)"
+                        android:layout_marginBottom="@dimen/space_lg">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etDescription"
@@ -79,7 +82,8 @@
                             android:layout_height="wrap_content"
                             android:inputType="textMultiLine"
                             android:minLines="3"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/text_body" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <TextView
@@ -87,39 +91,38 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_badge_submitted"
-                        android:padding="12dp"
+                        android:padding="@dimen/space_md"
                         android:text="No file selected"
-                        android:textColor="@color/primary"
-                        android:textSize="13sp"
-                        android:layout_marginBottom="12dp"
+                        android:textColor="@color/primary_dark"
+                        android:textSize="@dimen/text_subhead"
+                        android:layout_marginBottom="@dimen/space_md"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSelectFile"
-                        style="@style/Widget.Material3.Button.TonalButton"
+                        style="@style/TonalButton"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:text="Select Document or PDF"
+                        android:layout_height="@dimen/height_input"
+                        android:text="Select file"
                         app:icon="@drawable/ic_attach_file"
-                        app:iconTint="@color/primary"
-                        app:cornerRadius="10dp"
-                        android:layout_marginBottom="16dp" />
+                        app:iconTint="@color/primary_dark"
+                        android:layout_marginBottom="@dimen/space_lg" />
 
                     <ProgressBar
                         android:id="@+id/progressBar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:layout_marginBottom="16dp"
+                        android:layout_marginBottom="@dimen/space_lg"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnUpload"
                         style="@style/PrimaryButton"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:text="Upload to Classroom"
-                        app:cornerRadius="10dp" />
+                        android:layout_height="@dimen/height_button"
+                        android:text="Upload material"
+                        android:textSize="@dimen/text_body" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

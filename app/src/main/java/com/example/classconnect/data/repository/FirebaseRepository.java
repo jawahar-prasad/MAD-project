@@ -43,8 +43,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -82,6 +84,7 @@ public class FirebaseRepository {
     private final FirebaseAuth firebaseAuth;
     private final FirebaseFirestore firebaseFirestore;
     private final FirebaseStorage firebaseStorage;
+    private final Map<String, String> lastSyncedPublicProfileKeys = new ConcurrentHashMap<>();
 
     private static final String CLASSROOM_CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final int CLASSROOM_CODE_LENGTH = 6;
@@ -182,6 +185,7 @@ public class FirebaseRepository {
                                 .set(user)
                                 .addOnCompleteListener(dbTask -> {
                                     if (dbTask.isSuccessful()) {
+                                        syncPublicProfile(user);
                                         if (listener != null) listener.onSuccess();
                                     } else {
                                         String err = dbTask.getException() != null ? dbTask.getException().getMessage() : "Failed to save user data";
@@ -284,6 +288,12 @@ public class FirebaseRepository {
                 .addOnSuccessListener(documentSnapshot -> {
                     if (documentSnapshot.exists()) {
                         User user = documentSnapshot.toObject(User.class);
+                        if (user != null && userId != null && userId.equals(getCurrentUserId())) {
+                            if (user.getUserId() == null || user.getUserId().trim().isEmpty()) {
+                                user.setUserId(userId);
+                            }
+                            syncPublicProfile(user);
+                        }
                         if (listener != null) {
                             listener.onSuccess(user);
                         }
@@ -331,7 +341,15 @@ public class FirebaseRepository {
         firebaseFirestore.collection(Constants.COLLECTION_USERS)
                 .document(userId)
                 .update(updates)
-                .addOnCompleteListener(listener);
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful() && userId != null) {
+                        lastSyncedPublicProfileKeys.remove(userId);
+                        getUserData(userId, unused -> {
+                            // syncPublicProfile runs inside getUserData for the current user
+                        });
+                    }
+                    if (listener != null) listener.onComplete(task);
+                });
     }
 
     public void updateUserProfile(String userId, Map<String, Object> updates,
@@ -345,11 +363,173 @@ public class FirebaseRepository {
                 .document(userId)
                 .update(updates)
                 .addOnSuccessListener(aVoid -> {
+                    if (userId != null) {
+                        lastSyncedPublicProfileKeys.remove(userId);
+                        getUserData(userId, unused -> {
+                            // syncPublicProfile runs inside getUserData for the current user
+                        });
+                    }
                     if (callback != null) callback.onSuccess(null);
                 })
                 .addOnFailureListener(e -> {
                     if (callback != null) callback.onError(e.getMessage());
                 });
+    }
+
+    /**
+     * Syncs strictly non-PII display fields (userId, fullName, role, profilePicUrl, updatedAt)
+     * to public_profiles/{userId} so teachers and students see real names without exposing email PII
+     * or requiring Cloud Functions on the Spark plan.
+     */
+    private void syncPublicProfile(User user) {
+        if (demoMode || firebaseFirestore == null || user == null) {
+            return;
+        }
+        String uid = user.getUserId();
+        if (uid == null || uid.trim().isEmpty()) {
+            return;
+        }
+        uid = uid.trim();
+        String currentUid = getCurrentUserId();
+        if (currentUid == null || !currentUid.equals(uid)) {
+            return;
+        }
+        String rawName = user.getFullName() != null ? user.getFullName() : user.getName();
+        String fullName = rawName != null ? rawName.trim() : "";
+        if (fullName.isEmpty()) {
+            return;
+        }
+        if (fullName.length() > 100) {
+            fullName = fullName.substring(0, 100);
+        }
+        String role = user.getRole() != null ? user.getRole().trim().toLowerCase(Locale.ROOT) : "";
+        if (!Constants.ROLE_STUDENT.equals(role) && !Constants.ROLE_TEACHER.equals(role)) {
+            return;
+        }
+        String rawPic = user.getProfilePicUrl();
+        String safePic = "";
+        if (rawPic != null) {
+            String trimmedPic = rawPic.trim();
+            if ((trimmedPic.startsWith("https://") || trimmedPic.startsWith("http://"))
+                    && trimmedPic.length() <= 2048) {
+                safePic = trimmedPic;
+            }
+        }
+
+        String signature = uid + "|" + fullName + "|" + role + "|" + safePic;
+        if (signature.equals(lastSyncedPublicProfileKeys.get(uid))) {
+            return;
+        }
+        lastSyncedPublicProfileKeys.put(uid, signature);
+
+        Map<String, Object> publicProfile = new HashMap<>();
+        publicProfile.put("userId", uid);
+        publicProfile.put(Constants.FIELD_TEACHER_NAME, fullName);
+        publicProfile.put("role", role);
+        publicProfile.put(Constants.FIELD_PROFILE_PIC_URL, safePic);
+        publicProfile.put(Constants.FIELD_UPDATED_AT, System.currentTimeMillis());
+
+        final String targetUid = uid;
+        firebaseFirestore.collection(Constants.COLLECTION_PUBLIC_PROFILES)
+                .document(targetUid)
+                .set(publicProfile)
+                .addOnFailureListener(e -> {
+                    lastSyncedPublicProfileKeys.remove(targetUid);
+                    Log.w(TAG, "Failed to sync public profile for " + targetUid + ": " + e.getMessage());
+                });
+    }
+
+    public void getDisplayProfile(String userId, DataCallback<User> callback) {
+        if (callback == null) {
+            return;
+        }
+        if (userId == null || userId.trim().isEmpty()) {
+            callback.onError("User ID is required");
+            return;
+        }
+        String uid = userId.trim();
+        if (AppConfig.DEMO_MODE) {
+            MockDataManager.getInstance().getUserData(uid, callback);
+            return;
+        }
+        if (uid.equals(getCurrentUserId())) {
+            getUserProfile(uid, callback);
+            return;
+        }
+        firebaseFirestore.collection(Constants.COLLECTION_PUBLIC_PROFILES)
+                .document(uid)
+                .get()
+                .addOnSuccessListener(snap -> {
+                    if (snap != null && snap.exists()) {
+                        User user = toDisplayUser(uid, snap, 0L);
+                        if (user != null) {
+                            callback.onSuccess(user);
+                            return;
+                        }
+                    }
+                    callback.onError("Profile not found");
+                })
+                .addOnFailureListener(e -> callback.onError(e.getMessage()));
+    }
+
+    public void getDisplayProfiles(List<String> userIds, DataCallback<Map<String, User>> callback) {
+        if (callback == null) {
+            return;
+        }
+        if (userIds == null || userIds.isEmpty()) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+        Set<String> uniqueIds = new LinkedHashSet<>();
+        for (String id : userIds) {
+            if (id != null && !id.trim().isEmpty()) {
+                uniqueIds.add(id.trim());
+            }
+        }
+        if (uniqueIds.isEmpty()) {
+            callback.onSuccess(new HashMap<>());
+            return;
+        }
+        Map<String, User> results = new ConcurrentHashMap<>();
+        AtomicInteger remaining = new AtomicInteger(uniqueIds.size());
+        for (String uid : uniqueIds) {
+            getDisplayProfile(uid, new DataCallback<User>() {
+                @Override
+                public void onSuccess(User user) {
+                    if (user != null) {
+                        results.put(uid, user);
+                    }
+                    if (remaining.decrementAndGet() == 0) {
+                        callback.onSuccess(new HashMap<>(results));
+                    }
+                }
+
+                @Override
+                public void onError(String message) {
+                    if (remaining.decrementAndGet() == 0) {
+                        callback.onSuccess(new HashMap<>(results));
+                    }
+                }
+            });
+        }
+    }
+
+    private User toDisplayUser(String userId, DocumentSnapshot snap, long fallbackCreatedAt) {
+        String fullName = snap.getString(Constants.FIELD_TEACHER_NAME);
+        if (fullName == null || fullName.trim().isEmpty()) {
+            return null;
+        }
+        String role = snap.getString("role");
+        String pic = snap.getString(Constants.FIELD_PROFILE_PIC_URL);
+        Long updatedAt = snap.getLong(Constants.FIELD_UPDATED_AT);
+        return new User(
+                userId,
+                fullName.trim(),
+                "",
+                role != null && !role.trim().isEmpty() ? role.trim() : Constants.ROLE_STUDENT,
+                pic != null ? pic : "",
+                updatedAt != null ? updatedAt : fallbackCreatedAt
+        );
     }
 
     // ======================== Classrooms ========================
@@ -632,43 +812,133 @@ public class FirebaseRepository {
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {
                     List<User> users = new ArrayList<>();
-                    List<String> studentIds = new ArrayList<>();
+                    Map<String, Long> studentJoinedMap = new LinkedHashMap<>();
 
                     for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
                         ClassroomMember member = document.toObject(ClassroomMember.class);
-                        studentIds.add(member.getStudentId());
+                        String status = member.getStatus();
+                        boolean isActive = status == null || status.trim().isEmpty()
+                                || "active".equalsIgnoreCase(status.trim());
+                        String sid = member.getStudentId();
+                        if (isActive && sid != null && !sid.trim().isEmpty()) {
+                            studentJoinedMap.putIfAbsent(sid.trim(), member.getJoinedAt());
+                        }
                     }
 
-                    if (studentIds.isEmpty()) {
+                    if (studentJoinedMap.isEmpty()) {
                         if (callback != null) {
                             callback.onSuccess(users);
                         }
                         return;
                     }
 
-                    final int[] remaining = {studentIds.size()};
+                    final int[] remaining = {studentJoinedMap.size()};
+                    final String currentUid = getCurrentUserId();
 
-                    for (String studentId : studentIds) {
-                        firebaseFirestore.collection(Constants.COLLECTION_USERS)
+                    for (Map.Entry<String, Long> entry : studentJoinedMap.entrySet()) {
+                        String studentId = entry.getKey();
+                        long joinedAt = entry.getValue() != null ? entry.getValue() : 0L;
+
+                        Runnable finishOne = () -> {
+                            remaining[0]--;
+                            if (remaining[0] == 0 && callback != null) {
+                                callback.onSuccess(users);
+                            }
+                        };
+
+                        if (studentId.equals(currentUid)) {
+                            firebaseFirestore.collection(Constants.COLLECTION_USERS)
+                                    .document(studentId)
+                                    .get()
+                                    .addOnSuccessListener(doc -> {
+                                        User user = doc.exists() ? doc.toObject(User.class) : null;
+                                        if (user != null) {
+                                            if (user.getUserId() == null || user.getUserId().trim().isEmpty()) {
+                                                user.setUserId(studentId);
+                                            }
+                                            syncPublicProfile(user);
+                                            users.add(user);
+                                        } else {
+                                            users.add(new User(studentId, "Student", "", Constants.ROLE_STUDENT, "", joinedAt));
+                                        }
+                                        finishOne.run();
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        users.add(new User(studentId, "Student", "", Constants.ROLE_STUDENT, "", joinedAt));
+                                        finishOne.run();
+                                    });
+                            continue;
+                        }
+
+                        firebaseFirestore.collection(Constants.COLLECTION_PUBLIC_PROFILES)
                                 .document(studentId)
                                 .get()
                                 .addOnSuccessListener(documentSnapshot -> {
-                                    if (documentSnapshot.exists()) {
-                                        User user = documentSnapshot.toObject(User.class);
+                                    User user = documentSnapshot.exists()
+                                            ? toDisplayUser(studentId, documentSnapshot, joinedAt)
+                                            : null;
+                                    if (user != null) {
                                         users.add(user);
-                                    }
-                                    remaining[0]--;
-                                    if (remaining[0] == 0 && callback != null) {
-                                        callback.onSuccess(users);
+                                        finishOne.run();
+                                    } else {
+                                        resolveStudentNameFromDirectMessages(
+                                                classroomId, studentId, currentUid, joinedAt, users, finishOne);
                                     }
                                 })
                                 .addOnFailureListener(e -> {
-                                    remaining[0]--;
-                                    if (remaining[0] == 0 && callback != null) {
-                                        callback.onSuccess(users);
-                                    }
+                                    Log.w(TAG, "Unable to read public profile for " + studentId + ": " + e.getMessage());
+                                    resolveStudentNameFromDirectMessages(
+                                            classroomId, studentId, currentUid, joinedAt, users, finishOne);
                                 });
                     }
+                })
+                .addOnFailureListener(e -> {
+                    Log.w(TAG, "Failed to load classroom members: " + e.getMessage());
+                    if (callback != null) {
+                        callback.onFailure(e);
+                    }
+                });
+    }
+
+    private void resolveStudentNameFromDirectMessages(
+            String classroomId,
+            String studentId,
+            String currentUid,
+            long joinedAt,
+            List<User> users,
+            Runnable finishOne) {
+        if (currentUid == null || currentUid.trim().isEmpty() || currentUid.equals(studentId)) {
+            users.add(new User(studentId, "Student", "", Constants.ROLE_STUDENT, "", joinedAt));
+            finishOne.run();
+            return;
+        }
+        String threadId = DirectMessage.buildThreadId(classroomId, studentId, currentUid);
+        firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES)
+                .whereEqualTo(Constants.FIELD_THREAD_ID, threadId)
+                .whereEqualTo("receiverId", currentUid)
+                .limit(10)
+                .get()
+                .addOnSuccessListener(msgSnapshots -> {
+                    String foundName = null;
+                    for (QueryDocumentSnapshot msgDoc : msgSnapshots) {
+                        String senderName = msgDoc.getString("senderName");
+                        if (senderName != null && !senderName.trim().isEmpty()) {
+                            foundName = senderName.trim();
+                            break;
+                        }
+                    }
+                    users.add(new User(
+                            studentId,
+                            foundName != null ? foundName : "Student",
+                            "",
+                            Constants.ROLE_STUDENT,
+                            "",
+                            joinedAt));
+                    finishOne.run();
+                })
+                .addOnFailureListener(err -> {
+                    users.add(new User(studentId, "Student", "", Constants.ROLE_STUDENT, "", joinedAt));
+                    finishOne.run();
                 });
     }
 
@@ -762,27 +1032,67 @@ public class FirebaseRepository {
                 }
                 List<String> classroomIds = new ArrayList<>();
                 for (Classroom c : classrooms) {
-                    classroomIds.add(c.getClassroomId());
+                    if (c != null && c.getClassroomId() != null && !c.getClassroomId().trim().isEmpty()) {
+                        classroomIds.add(c.getClassroomId().trim());
+                    }
+                }
+                if (classroomIds.isEmpty()) {
+                    if (callback != null) callback.onSuccess(new ArrayList<>());
+                    return;
                 }
 
-                firebaseFirestore.collection(Constants.COLLECTION_ASSIGNMENTS)
-                        .whereIn(Constants.FIELD_CLASSROOM_ID, classroomIds)
-                        .get()
-                        .addOnSuccessListener(queryDocumentSnapshots -> {
-                            long now = System.currentTimeMillis();
-                            List<Assignment> upcoming = new ArrayList<>();
-                            for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
-                                Assignment a = document.toObject(Assignment.class);
-                                if (a.getDueDate() > now) {
-                                    upcoming.add(a);
+                // Firestore whereIn supports max 10 values per query; chunk safely.
+                int batchSize = 10;
+                List<List<String>> chunks = new ArrayList<>();
+                for (int i = 0; i < classroomIds.size(); i += batchSize) {
+                    chunks.add(classroomIds.subList(i, Math.min(i + batchSize, classroomIds.size())));
+                }
+
+                long now = System.currentTimeMillis();
+                List<Assignment> mergedUpcoming = Collections.synchronizedList(new ArrayList<>());
+                AtomicInteger remainingChunks = new AtomicInteger(chunks.size());
+                AtomicReference<String> firstError = new AtomicReference<>();
+
+                for (List<String> chunk : chunks) {
+                    firebaseFirestore.collection(Constants.COLLECTION_ASSIGNMENTS)
+                            .whereIn(Constants.FIELD_CLASSROOM_ID, chunk)
+                            .get()
+                            .addOnSuccessListener(queryDocumentSnapshots -> {
+                                for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
+                                    Assignment a = document.toObject(Assignment.class);
+                                    if (a != null && a.getDueDate() > now) {
+                                        mergedUpcoming.add(a);
+                                    }
                                 }
-                            }
-                            upcoming.sort((a1, a2) -> Long.compare(a1.getDueDate(), a2.getDueDate()));
-                            if (callback != null) callback.onSuccess(upcoming);
-                        })
-                        .addOnFailureListener(e -> {
-                            if (callback != null) callback.onError(e.getMessage());
-                        });
+                                if (remainingChunks.decrementAndGet() == 0 && callback != null) {
+                                    if (firstError.get() != null && mergedUpcoming.isEmpty()) {
+                                        callback.onError(firstError.get());
+                                    } else {
+                                        List<Assignment> sorted;
+                                        synchronized (mergedUpcoming) {
+                                            sorted = new ArrayList<>(mergedUpcoming);
+                                        }
+                                        sorted.sort(Comparator.comparingLong(Assignment::getDueDate));
+                                        callback.onSuccess(sorted);
+                                    }
+                                }
+                            })
+                            .addOnFailureListener(e -> {
+                                firstError.compareAndSet(null, e.getMessage());
+                                if (remainingChunks.decrementAndGet() == 0 && callback != null) {
+                                    if (firstError.get() != null && mergedUpcoming.isEmpty()) {
+                                        callback.onError(firstError.get());
+                                    } else {
+                                        List<Assignment> sorted;
+                                        synchronized (mergedUpcoming) {
+                                            sorted = new ArrayList<>(mergedUpcoming);
+                                        }
+                                        sorted.sort(Comparator.comparingLong(Assignment::getDueDate));
+                                        callback.onSuccess(sorted);
+                                    }
+                                }
+                            });
+                }
             }
 
             @Override
@@ -1306,27 +1616,85 @@ public class FirebaseRepository {
             return MockDataManager.getInstance().listenToDirectMessages(threadId, callback);
         }
 
-        // Filter by threadId in Firestore and sort ascending by timestamp client-side
-        // so real-time chat works reliably without requiring a manual composite index.
-        return firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES)
+        String currentUid = getCurrentUserId();
+        if (threadId == null || threadId.trim().isEmpty()
+                || currentUid == null || currentUid.trim().isEmpty()) {
+            if (callback != null) {
+                callback.onError("User must be signed in to read messages");
+            }
+            return () -> {};
+        }
+
+        // Firestore rules require senderId == uid OR receiverId == uid on every query.
+        // Run two scoped queries (sent + received) and merge by messageId sorted by timestamp.
+        final Map<String, DirectMessage> sentMessages = new ConcurrentHashMap<>();
+        final Map<String, DirectMessage> receivedMessages = new ConcurrentHashMap<>();
+        final boolean[] sentLoaded = {false};
+        final boolean[] receivedLoaded = {false};
+
+        Runnable emitMerged = () -> {
+            if (callback == null || (!sentLoaded[0] && !receivedLoaded[0])) {
+                return;
+            }
+            Map<String, DirectMessage> merged = new HashMap<>(sentMessages);
+            merged.putAll(receivedMessages);
+            List<DirectMessage> sorted = new ArrayList<>(merged.values());
+            sorted.sort(Comparator.comparingLong(DirectMessage::getTimestamp));
+            callback.onSuccess(sorted);
+        };
+
+        ListenerRegistration sentReg = firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES)
                 .whereEqualTo(Constants.FIELD_THREAD_ID, threadId)
+                .whereEqualTo("senderId", currentUid)
                 .addSnapshotListener((snapshots, error) -> {
                     if (error != null) {
+                        Log.w(TAG, "Sent messages listener error: " + error.getMessage());
                         if (callback != null) callback.onError(error.getMessage());
                         return;
                     }
-                    List<DirectMessage> messages = new ArrayList<>();
+                    sentMessages.clear();
                     if (snapshots != null) {
                         for (QueryDocumentSnapshot doc : snapshots) {
                             DirectMessage msg = doc.toObject(DirectMessage.class);
                             if (msg != null) {
-                                messages.add(msg);
+                                String key = (msg.getMessageId() != null && !msg.getMessageId().isEmpty())
+                                        ? msg.getMessageId() : doc.getId();
+                                sentMessages.put(key, msg);
                             }
                         }
                     }
-                    messages.sort(Comparator.comparingLong(DirectMessage::getTimestamp));
-                    if (callback != null) callback.onSuccess(messages);
+                    sentLoaded[0] = true;
+                    emitMerged.run();
                 });
+
+        ListenerRegistration receivedReg = firebaseFirestore.collection(Constants.COLLECTION_DIRECT_MESSAGES)
+                .whereEqualTo(Constants.FIELD_THREAD_ID, threadId)
+                .whereEqualTo("receiverId", currentUid)
+                .addSnapshotListener((snapshots, error) -> {
+                    if (error != null) {
+                        Log.w(TAG, "Received messages listener error: " + error.getMessage());
+                        if (callback != null) callback.onError(error.getMessage());
+                        return;
+                    }
+                    receivedMessages.clear();
+                    if (snapshots != null) {
+                        for (QueryDocumentSnapshot doc : snapshots) {
+                            DirectMessage msg = doc.toObject(DirectMessage.class);
+                            if (msg != null) {
+                                String key = (msg.getMessageId() != null && !msg.getMessageId().isEmpty())
+                                        ? msg.getMessageId() : doc.getId();
+                                receivedMessages.put(key, msg);
+                            }
+                        }
+                    }
+                    receivedLoaded[0] = true;
+                    emitMerged.run();
+                });
+
+        return () -> {
+            sentReg.remove();
+            receivedReg.remove();
+        };
     }
 
     // ======================== File Upload ========================
@@ -1422,18 +1790,51 @@ public class FirebaseRepository {
                                 }
                                 results.put(tid, profile);
                             }
+                            if (remaining.decrementAndGet() == 0) {
+                                callback.onSuccess(new HashMap<>(results));
+                            }
+                            return;
                         }
-                        if (remaining.decrementAndGet() == 0) {
-                            callback.onSuccess(new HashMap<>(results));
-                        }
+                        fetchTeacherFallbackFromPublicProfile(tid, results, remaining, callback);
                     })
                     .addOnFailureListener(e -> {
                         Log.w(TAG, "Failed to fetch teacher profile for " + tid + ": " + e.getMessage());
-                        if (remaining.decrementAndGet() == 0) {
-                            callback.onSuccess(new HashMap<>(results));
-                        }
+                        fetchTeacherFallbackFromPublicProfile(tid, results, remaining, callback);
                     });
         }
+    }
+
+    private void fetchTeacherFallbackFromPublicProfile(
+            String tid,
+            Map<String, TeacherProfile> results,
+            AtomicInteger remaining,
+            DataCallback<Map<String, TeacherProfile>> callback) {
+        firebaseFirestore.collection(Constants.COLLECTION_PUBLIC_PROFILES)
+                .document(tid)
+                .get()
+                .addOnSuccessListener(pubSnap -> {
+                    if (pubSnap != null && pubSnap.exists()) {
+                        String fullName = pubSnap.getString(Constants.FIELD_TEACHER_NAME);
+                        String pic = pubSnap.getString(Constants.FIELD_PROFILE_PIC_URL);
+                        Long updatedAt = pubSnap.getLong(Constants.FIELD_UPDATED_AT);
+                        if (fullName != null && !fullName.trim().isEmpty()) {
+                            results.put(tid, new TeacherProfile(
+                                    tid,
+                                    fullName.trim(),
+                                    pic != null ? pic : "",
+                                    updatedAt != null ? updatedAt : 0L));
+                        }
+                    }
+                    if (remaining.decrementAndGet() == 0) {
+                        callback.onSuccess(new HashMap<>(results));
+                    }
+                })
+                .addOnFailureListener(err -> {
+                    Log.w(TAG, "Failed to fetch public fallback for teacher " + tid + ": " + err.getMessage());
+                    if (remaining.decrementAndGet() == 0) {
+                        callback.onSuccess(new HashMap<>(results));
+                    }
+                });
     }
 
     public ListenerRegistration observeTeacherPresence(String teacherId, DataCallback<TeacherPresence> callback) {
@@ -1479,6 +1880,7 @@ public class FirebaseRepository {
     }
 
     public void signOut(Runnable onComplete) {
+        lastSyncedPublicProfileKeys.clear();
         if (demoMode) {
             getMockDataManager().signOut();
             if (firebaseAuth != null) {

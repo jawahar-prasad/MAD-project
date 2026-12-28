@@ -127,6 +127,18 @@ service cloud.firestore {
     //   - createdAt: int (required, immutable, > 0)
     //   - sentAt: int (required, immutable for clients, >= 0; clients must create with 0)
     //
+    // Collection: public_profiles (Owner-maintained, strictly non-PII display profiles)
+    // Document ID: {userId} (must match Firebase Auth UID)
+    // Purpose: Allows teachers/students to display real names & avatars without
+    //   exposing users/{userId}.email PII or requiring Cloud Functions on Spark plan.
+    //   NO email and NO presence fields allowed here.
+    // Fields:
+    //   - userId: string (required, immutable, == {userId})
+    //   - fullName: string (required, 1..100 chars)
+    //   - role: string (required, immutable, 'student' | 'teacher', == users/{uid}.role)
+    //   - profilePicUrl: string (optional/nullable, '' or valid http(s) URL <= 2048 chars)
+    //   - updatedAt: int (required, >= 0)
+    //
     // Collection: teacher_profiles (Server-maintained, non-PII)
     // Document ID: {teacherId}
     // Purpose: Non-PII teacher display metadata only (teacherId, fullName,
@@ -265,6 +277,19 @@ service cloud.firestore {
              isOptionalNullableUrl(data, 'profileImageUrl') &&
              isOptionalNullableUrl(data, 'profilePicUrl') &&
              data.createdAt is int && data.createdAt >= 0;
+    }
+
+    function isValidPublicProfile(data, docId) {
+      return hasRequiredFields(['userId', 'fullName', 'role', 'updatedAt']) &&
+             hasOnlyAllowedFields([
+               'userId', 'fullName', 'role', 'profilePicUrl', 'updatedAt'
+             ]) &&
+             isNonEmptyString(data.userId, 1, 128) &&
+             data.userId == docId &&
+             isNonEmptyString(data.fullName, 1, 100) &&
+             data.role in ['student', 'teacher'] &&
+             isOptionalNullableUrl(data, 'profilePicUrl') &&
+             data.updatedAt is int && data.updatedAt >= 0;
     }
 
     function isValidClassroom(data, docId) {
@@ -457,6 +482,27 @@ service cloud.firestore {
       allow update: if isOwner(userId) &&
                        isValidUser(request.resource.data, userId) &&
                        areImmutableFieldsUnchanged(['userId', 'id', 'role', 'email', 'createdAt']);
+
+      allow delete: if false;
+    }
+
+    // Public non-PII display profiles (userId, fullName, role, profilePicUrl, updatedAt):
+    // single-doc get for authenticated users (list denied), owner-only writes matching users/{uid}.role.
+    // Never stores email PII or presence fields.
+    match /public_profiles/{userId} {
+      allow get: if isAuthenticated();
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       userDocExists() &&
+                       isValidPublicProfile(request.resource.data, userId) &&
+                       request.resource.data.role == getUserRole();
+
+      allow update: if isOwner(userId) &&
+                       userDocExists() &&
+                       isValidPublicProfile(request.resource.data, userId) &&
+                       request.resource.data.role == getUserRole() &&
+                       areImmutableFieldsUnchanged(['userId', 'role']);
 
       allow delete: if false;
     }

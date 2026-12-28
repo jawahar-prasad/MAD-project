@@ -9,7 +9,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.classconnect.data.model.Classroom;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityCreateClassroomBinding;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 import java.util.UUID;

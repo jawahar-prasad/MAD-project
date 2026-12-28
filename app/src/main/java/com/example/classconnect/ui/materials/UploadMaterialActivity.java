@@ -15,8 +15,8 @@ import com.example.classconnect.data.model.LearningMaterial;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityUploadMaterialBinding;
 import com.example.classconnect.utils.Constants;
-import com.google.firebase.auth.FirebaseAuth;
 
+import java.util.Locale;
 import java.util.UUID;
 
 public class UploadMaterialActivity extends AppCompatActivity {
@@ -94,6 +94,8 @@ public class UploadMaterialActivity extends AppCompatActivity {
 
         String storagePath = "materials/" + UUID.randomUUID().toString();
 
+        String fileType = resolveFileType(selectedFileUri);
+
         FirebaseRepository.getInstance().uploadFile(selectedFileUri, storagePath,
                 new FirebaseRepository.DataCallback<String>() {
                     @Override
@@ -107,6 +109,7 @@ public class UploadMaterialActivity extends AppCompatActivity {
                         material.setTitle(title);
                         material.setDescription(description);
                         material.setFileUrl(downloadUrl);
+                        material.setFileType(fileType);
                         material.setUploadedBy(currentUid);
                         material.setUploadedAt(System.currentTimeMillis());
 
@@ -136,6 +139,38 @@ public class UploadMaterialActivity extends AppCompatActivity {
                                 "Error uploading file: " + message, Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    private String resolveFileType(Uri uri) {
+        if (uri == null) {
+            return "FILE";
+        }
+        String mimeType = null;
+        try {
+            mimeType = getContentResolver().getType(uri);
+        } catch (Exception ignored) {
+            // Fall back to path extension below
+        }
+        if (mimeType != null && !mimeType.trim().isEmpty()) {
+            int slash = mimeType.indexOf('/');
+            String sub = (slash >= 0 && slash < mimeType.length() - 1)
+                    ? mimeType.substring(slash + 1) : mimeType;
+            if (sub.contains("pdf")) return "PDF";
+            if (sub.contains("word") || sub.contains("msword")) return "DOC";
+            if (sub.contains("presentation") || sub.contains("powerpoint")) return "PPT";
+            if (sub.contains("sheet") || sub.contains("excel")) return "XLS";
+            String clean = sub.toUpperCase(Locale.ROOT);
+            return clean.length() > 16 ? clean.substring(0, 16) : clean;
+        }
+        String segment = uri.getLastPathSegment();
+        if (segment != null) {
+            int dot = segment.lastIndexOf('.');
+            if (dot >= 0 && dot < segment.length() - 1) {
+                String ext = segment.substring(dot + 1).toUpperCase(Locale.ROOT);
+                return ext.length() > 16 ? ext.substring(0, 16) : ext;
+            }
+        }
+        return "FILE";
     }
 
     private void showLoading(boolean isLoading) {

@@ -10,13 +10,16 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/AppleToolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
-        app:title="Create Classroom"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/white" />
+        app:title="Create classroom"
+        app:navigationIcon="?attr/homeAsUpIndicator" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="@color/divider" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -28,79 +31,81 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="@dimen/screen_padding_lg">
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/CardStyle"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardElevation="2dp">
+                android:layout_height="wrap_content">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:padding="@dimen/space_xl">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Classroom Information"
-                        android:textSize="17sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Classroom details"
+                        android:textSize="@dimen/text_headline"
                         android:textColor="@color/text_primary"
-                        android:layout_marginBottom="16dp" />
+                        android:layout_marginBottom="@dimen/space_lg" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/InputField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Classroom Name (e.g. CS401: Mobile Dev)"
-                        android:layout_marginBottom="12dp">
+                        android:hint="Classroom name (e.g. CS401)"
+                        android:layout_marginBottom="@dimen/space_md">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etClassroomName"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textCapWords"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/text_body" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/InputField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Subject (e.g. Computer Science)"
-                        android:layout_marginBottom="12dp">
+                        android:hint="Subject"
+                        android:layout_marginBottom="@dimen/space_md">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etSubject"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textCapWords"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/text_body" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:layout_marginBottom="12dp">
+                        android:layout_marginBottom="@dimen/space_md">
 
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/InputField"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
-                            android:hint="Section (e.g. A)">
+                            android:layout_marginEnd="@dimen/space_xs"
+                            android:hint="Section">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etSection"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="text"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="@color/text_primary"
+                                android:textSize="@dimen/text_body" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -108,15 +113,16 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:layout_marginStart="6dp"
-                            android:hint="Room (Optional)">
+                            android:layout_marginStart="@dimen/space_xs"
+                            android:hint="Room (optional)">
 
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etRoom"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="text"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="@color/text_primary"
+                                android:textSize="@dimen/text_body" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
@@ -124,8 +130,8 @@
                         style="@style/InputField"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Course Description (Optional)"
-                        android:layout_marginBottom="20dp">
+                        android:hint="Description (optional)"
+                        android:layout_marginBottom="@dimen/space_xl">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etDescription"
@@ -133,7 +139,8 @@
                             android:layout_height="wrap_content"
                             android:inputType="textMultiLine"
                             android:minLines="3"
-                            android:textColor="@color/text_primary" />
+                            android:textColor="@color/text_primary"
+                            android:textSize="@dimen/text_body" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <ProgressBar
@@ -141,16 +148,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:layout_marginBottom="16dp"
+                        android:layout_marginBottom="@dimen/space_lg"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnCreate"
                         style="@style/PrimaryButton"
                         android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:text="Create &amp; Generate Join Code"
-                        app:cornerRadius="10dp" />
+                        android:layout_height="@dimen/height_button"
+                        android:text="Create classroom"
+                        android:textSize="@dimen/text_body" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

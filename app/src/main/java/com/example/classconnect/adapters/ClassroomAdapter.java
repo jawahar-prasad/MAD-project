@@ -10,6 +10,7 @@ import com.example.classconnect.data.model.Classroom;
 import com.example.classconnect.databinding.ItemClassroomBinding;
 
 import java.util.List;
+import java.util.Locale;
 
 public class ClassroomAdapter extends RecyclerView.Adapter<ClassroomAdapter.ViewHolder> {
 
@@ -41,7 +42,7 @@ public class ClassroomAdapter extends RecyclerView.Adapter<ClassroomAdapter.View
         
         String sectionText = classroom.getSection();
         if (sectionText != null && !sectionText.isEmpty()) {
-            if (!sectionText.toLowerCase().contains("sec")) {
+            if (!sectionText.toLowerCase(Locale.ROOT).contains("sec")) {
                 sectionText = "Section " + sectionText;
             }
             if (classroom.getRoom() != null && !classroom.getRoom().isEmpty()) {

@@ -2,13 +2,10 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/CardStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    app:strokeColor="@color/border_subtle"
-    app:strokeWidth="1dp"
+    android:layout_marginBottom="@dimen/space_md"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -18,20 +15,21 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="16dp">
+        android:padding="@dimen/space_lg">
 
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_badge_pending"
-            android:layout_marginEnd="14dp">
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_stat_chip"
+            android:layout_marginEnd="@dimen/space_md">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_material"
-                app:tint="@color/warning" />
+                app:tint="@color/text_secondary"
+                android:contentDescription="Material" />
         </FrameLayout>
 
         <LinearLayout
@@ -44,19 +42,19 @@
                 android:id="@+id/tvTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Material Title"
+                android:fontFamily="sans-serif-medium"
+                android:text="Material title"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="@dimen/text_body" />
 
             <TextView
                 android:id="@+id/tvDescription"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Brief description or chapter notes"
+                android:text="Notes or reading reference"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="@dimen/text_caption"
                 android:maxLines="2"
                 android:ellipsize="end" />
         </LinearLayout>
@@ -65,15 +63,14 @@
             android:id="@+id/tvFileType"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_badge_submitted"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
+            android:layout_marginStart="@dimen/space_sm"
+            android:background="@drawable/bg_stat_chip"
+            android:fontFamily="sans-serif-medium"
+            android:paddingHorizontal="@dimen/space_sm"
+            android:paddingVertical="@dimen/space_xs"
             android:text="PDF"
-            android:textColor="@color/status_submitted_text"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textAllCaps="true" />
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
 
     </LinearLayout>
 

@@ -17,10 +17,8 @@ import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityGradeSubmissionBinding;
 import com.example.classconnect.utils.Constants;
 import com.example.classconnect.utils.DateUtils;
-import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.List;
-import java.util.Map;
 
 public class GradeSubmissionActivity extends AppCompatActivity {
 
@@ -55,20 +53,28 @@ public class GradeSubmissionActivity extends AppCompatActivity {
     }
 
     private void loadStudentInfo() {
-        FirebaseRepository.getInstance().getUserProfile(studentId, new FirebaseRepository.DataCallback<User>() {
+        String passedName = getIntent().getStringExtra(Constants.EXTRA_RECEIVER_NAME);
+        String fallbackName = (passedName != null && !passedName.trim().isEmpty())
+                ? passedName.trim() : "Student";
+        binding.tvStudentName.setText(fallbackName);
+
+        FirebaseRepository.getInstance().getDisplayProfile(studentId, new FirebaseRepository.DataCallback<User>() {
             @Override
             public void onSuccess(User user) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 if (user != null) {
                     String name = user.getFullName() != null ? user.getFullName() : user.getName();
-                    binding.tvStudentName.setText(name != null ? name : "Unknown Student");
-                } else {
-                    binding.tvStudentName.setText("Unknown Student");
+                    if (name != null && !name.trim().isEmpty()) {
+                        binding.tvStudentName.setText(name.trim());
+                    }
                 }
             }
 
             @Override
             public void onError(String message) {
-                binding.tvStudentName.setText("Unknown Student");
+                // Keep passedName / "Student" fallback
             }
         });
     }

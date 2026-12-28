@@ -20,8 +20,6 @@ import com.example.classconnect.databinding.ActivityAssignmentDetailBinding;
 import com.example.classconnect.ui.submission.SubmissionListActivity;
 import com.example.classconnect.utils.Constants;
 import com.example.classconnect.utils.DateUtils;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.Collections;

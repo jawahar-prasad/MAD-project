@@ -16,6 +16,7 @@ public final class Constants {
     public static final String COLLECTION_LEARNING_MATERIALS = "learning_materials";
     public static final String COLLECTION_DIRECT_MESSAGES = "direct_messages";
     public static final String COLLECTION_REMINDERS = "reminders";
+    public static final String COLLECTION_PUBLIC_PROFILES = "public_profiles";
     public static final String COLLECTION_TEACHER_PROFILES = "teacher_profiles";
     public static final String SUBCOLLECTION_AUTHORIZED_STUDENTS = "authorized_students";
 

@@ -10,23 +10,21 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/AppleToolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
-        app:titleTextColor="@color/white"
-        app:subtitleTextColor="@color/white_80"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/white" />
+        app:navigationIcon="?attr/homeAsUpIndicator" />
 
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/tabLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/primary"
-        app:tabTextColor="@color/white_60"
-        app:tabSelectedTextColor="@color/white"
-        app:tabIndicatorColor="@color/white"
-        app:tabIndicatorHeight="3dp">
+        android:background="@color/card_background"
+        app:tabTextColor="@color/text_secondary"
+        app:tabSelectedTextColor="@color/primary"
+        app:tabIndicatorColor="@color/primary"
+        app:tabIndicatorHeight="2dp"
+        app:tabRippleColor="@color/primary_light">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
@@ -44,6 +42,11 @@
             android:text="People" />
     </com.google.android.material.tabs.TabLayout>
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="@color/divider" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -55,73 +58,66 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="16dp"
+            android:padding="@dimen/screen_padding"
             android:visibility="visible">
 
-            <!-- Hero Class Banner -->
+            <!-- Clean Class Header Card (fixes white-on-white contrast bug) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardClassBanner"
+                style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardCornerRadius="18dp"
-                app:cardElevation="4dp"
-                app:strokeWidth="0dp">
+                android:layout_marginBottom="@dimen/space_lg">
 
-                <FrameLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_gradient_hero"
-                    android:padding="22dp">
+                    android:background="@color/card_background"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_xl">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvBannerClassName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical">
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Classroom"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_title" />
 
-                        <TextView
-                            android:id="@+id/tvBannerClassName"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="Classroom"
-                            android:textColor="@color/white"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/tvBannerSubject"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:text="Subject • Section"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_subhead" />
 
-                        <TextView
-                            android:id="@+id/tvBannerSubject"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Subject • Section"
-                            android:textColor="@color/white_80"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tvBannerClassCode"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_code_banner"
-                            android:paddingHorizontal="14dp"
-                            android:paddingVertical="6dp"
-                            android:text="Class Code: - 📋"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:clickable="true"
-                            android:focusable="true" />
-                    </LinearLayout>
-                </FrameLayout>
+                    <TextView
+                        android:id="@+id/tvBannerClassCode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_md"
+                        android:background="@drawable/bg_code_banner"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_xs"
+                        android:text="Class code: -"
+                        android:textColor="@color/primary_dark"
+                        android:textSize="@dimen/text_caption"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Announce to class prompt card (Google Classroom Stream feature) -->
+            <!-- Announce to class prompt card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAnnouncePrompt"
                 style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="@dimen/space_lg"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground">
@@ -131,16 +127,16 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="14dp">
+                    android:padding="@dimen/space_md">
 
                     <FrameLayout
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_circle_avatar">
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_circle_avatar_soft">
 
                         <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:layout_gravity="center"
                             android:src="@drawable/ic_announcement"
                             app:tint="@color/primary"
@@ -151,10 +147,10 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="12dp"
-                        android:text="Announce something to your class..."
+                        android:layout_marginStart="@dimen/space_md"
+                        android:text="Share an announcement with your class"
                         android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_subhead" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -169,9 +165,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:gravity="center"
-                android:text="No announcements yet.\nTap + to share an announcement with your class!"
+                android:text="No announcements yet\nTap + to post an announcement"
                 android:textColor="@color/text_secondary"
-                android:textSize="15sp"
+                android:textSize="@dimen/text_body"
                 android:lineSpacingExtra="4dp"
                 android:visibility="gone" />
         </LinearLayout>
@@ -181,7 +177,7 @@
             android:id="@+id/classworkSection"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="16dp"
+            android:padding="@dimen/screen_padding"
             android:visibility="gone">
 
             <LinearLayout
@@ -195,27 +191,16 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:layout_marginBottom="10dp">
+                    android:layout_marginBottom="@dimen/space_md">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
                         android:text="Assignments"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
+                        android:textSize="@dimen/text_headline"
                         android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_badge_submitted"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="Coursework"
-                        android:textColor="@color/primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -229,9 +214,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:padding="16dp"
+                    android:padding="@dimen/space_lg"
                     android:text="No assignments published yet"
                     android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/text_subhead"
                     android:visibility="gone" />
 
                 <!-- Materials Header -->
@@ -240,28 +226,17 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:layout_marginTop="20dp"
-                    android:layout_marginBottom="10dp">
+                    android:layout_marginTop="@dimen/space_xl"
+                    android:layout_marginBottom="@dimen/space_md">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Learning Materials"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Learning materials"
+                        android:textSize="@dimen/text_headline"
                         android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_badge_pending"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="Resources"
-                        android:textColor="@color/status_pending_text"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -269,16 +244,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"
-                    android:layout_marginBottom="24dp" />
+                    android:layout_marginBottom="@dimen/space_2xl" />
 
                 <TextView
                     android:id="@+id/tvNoMaterials"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:padding="16dp"
+                    android:padding="@dimen/space_lg"
                     android:text="No materials uploaded yet"
                     android:textColor="@color/text_secondary"
+                    android:textSize="@dimen/text_subhead"
                     android:visibility="gone" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
@@ -289,7 +265,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="16dp"
+            android:padding="@dimen/screen_padding"
             android:visibility="gone">
 
             <androidx.recyclerview.widget.RecyclerView
@@ -304,7 +280,7 @@
                 android:gravity="center"
                 android:text="No members found in this class"
                 android:textColor="@color/text_secondary"
-                android:textSize="15sp"
+                android:textSize="@dimen/text_body"
                 android:visibility="gone" />
         </LinearLayout>
 
@@ -313,12 +289,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
-            android:layout_margin="20dp"
-            android:contentDescription="Classroom Action"
+            android:layout_margin="@dimen/space_xl"
+            android:contentDescription="Classroom action"
             app:srcCompat="@drawable/ic_add"
             app:tint="@color/white"
             app:backgroundTint="@color/primary"
-            app:elevation="4dp" />
+            app:elevation="2dp"
+            app:borderWidth="0dp" />
 
     </FrameLayout>
 

@@ -26,6 +26,7 @@ import com.example.classconnect.utils.TeacherPresenceManager;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class TeacherDashboardActivity extends AppCompatActivity {
 
@@ -131,11 +132,11 @@ public class TeacherDashboardActivity extends AppCompatActivity {
             classroomAdapter.updateList(classroomList);
             return;
         }
-        String lowerQuery = query.toLowerCase().trim();
+        String lowerQuery = query.toLowerCase(Locale.ROOT).trim();
         List<Classroom> filtered = new ArrayList<>();
         for (Classroom c : classroomList) {
-            String name = c.getClassroomName() != null ? c.getClassroomName().toLowerCase() : "";
-            String subject = c.getSubject() != null ? c.getSubject().toLowerCase() : "";
+            String name = c.getClassroomName() != null ? c.getClassroomName().toLowerCase(Locale.ROOT) : "";
+            String subject = c.getSubject() != null ? c.getSubject().toLowerCase(Locale.ROOT) : "";
             if (name.contains(lowerQuery) || subject.contains(lowerQuery)) {
                 filtered.add(c);
             }
@@ -197,7 +198,7 @@ public class TeacherDashboardActivity extends AppCompatActivity {
     public boolean onCreateOptionsMenu(Menu menu) {
         MenuItem profileItem = menu.add(0, 2, 0, "Profile");
         profileItem.setIcon(android.R.drawable.ic_menu_myplaces);
-        profileItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        profileItem.setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
 
         if (AppConfig.DEMO_MODE) {
             menu.add(0, 3, 1, "Reset Demo Data");

@@ -35,9 +35,17 @@ public class LoginActivity extends AppCompatActivity {
             binding.progressBar.setVisibility(View.VISIBLE);
             String userId = firebaseRepository.getCurrentUserId();
             firebaseRepository.getUserData(userId, user -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 binding.progressBar.setVisibility(View.GONE);
                 if (user != null) {
                     navigateToDashboard(user.getRole());
+                } else {
+                    Toast.makeText(LoginActivity.this,
+                            "Account profile not found. Please sign in again.",
+                            Toast.LENGTH_LONG).show();
+                    firebaseRepository.signOut();
                 }
             });
         }

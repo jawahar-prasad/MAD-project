@@ -62,6 +62,7 @@ public class PrivateChatActivity extends AppCompatActivity {
         }
 
         setupToolbar();
+        loadReceiverDisplayNameIfNeeded();
         setupRecyclerView();
         loadCurrentUserName();
         setupSendButton();
@@ -79,6 +80,32 @@ public class PrivateChatActivity extends AppCompatActivity {
                             ? classroomName + " • Private" : "Private Message");
         }
         binding.toolbar.setNavigationOnClickListener(v -> onBackPressed());
+    }
+
+    private void loadReceiverDisplayNameIfNeeded() {
+        String trimmed = receiverName != null ? receiverName.trim() : "";
+        boolean needsLookup = trimmed.isEmpty()
+                || "Student".equalsIgnoreCase(trimmed)
+                || "Teacher".equalsIgnoreCase(trimmed)
+                || trimmed.startsWith("Student (");
+        if (!needsLookup) {
+            return;
+        }
+        repository.getDisplayProfile(receiverId, new FirebaseRepository.DataCallback<User>() {
+            @Override
+            public void onSuccess(User user) {
+                if (isFinishing() || isDestroyed() || user == null) {
+                    return;
+                }
+                String resolved = user.getFullName() != null ? user.getFullName() : user.getName();
+                if (resolved != null && !resolved.trim().isEmpty()) {
+                    receiverName = resolved.trim();
+                    if (getSupportActionBar() != null) {
+                        getSupportActionBar().setTitle(receiverName);
+                    }
+                }
+            }
+        });
     }
 
     private void setupRecyclerView() {
@@ -115,6 +142,21 @@ public class PrivateChatActivity extends AppCompatActivity {
             return;
         }
 
+        if (currentUserId.isEmpty()) {
+            Toast.makeText(this, "Please sign in to send messages", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (text.length() > 2000) {
+            Toast.makeText(this, "Message cannot exceed 2000 characters", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String safeSenderName = currentUserName != null ? currentUserName.trim() : "";
+        if (safeSenderName.length() > 100) {
+            safeSenderName = safeSenderName.substring(0, 100);
+        }
+
         binding.btnSend.setEnabled(false);
 
         DirectMessage msg = new DirectMessage(
@@ -122,7 +164,7 @@ public class PrivateChatActivity extends AppCompatActivity {
                 threadId,
                 classroomId,
                 currentUserId,
-                currentUserName,
+                safeSenderName,
                 receiverId,
                 text,
                 System.currentTimeMillis()

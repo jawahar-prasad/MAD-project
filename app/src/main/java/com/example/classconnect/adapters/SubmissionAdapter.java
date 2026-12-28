@@ -17,11 +17,14 @@ import com.example.classconnect.utils.Constants;
 import com.example.classconnect.utils.DateUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SubmissionAdapter extends RecyclerView.Adapter<SubmissionAdapter.ViewHolder> {
 
     private final List<Submission> submissions;
+    private final Map<String, String> studentNames = new HashMap<>();
     private final OnItemClickListener listener;
     private long assignmentDueDate = 0;
 
@@ -43,6 +46,31 @@ public class SubmissionAdapter extends RecyclerView.Adapter<SubmissionAdapter.Vi
         notifyDataSetChanged();
     }
 
+    public void setStudentNames(Map<String, String> names) {
+        studentNames.clear();
+        if (names != null) {
+            studentNames.putAll(names);
+        }
+        notifyDataSetChanged();
+    }
+
+    public String getStudentDisplayName(String studentId) {
+        if (studentId != null && studentNames.containsKey(studentId)) {
+            String cached = studentNames.get(studentId);
+            if (cached != null && !cached.trim().isEmpty()) {
+                return cached.trim();
+            }
+        }
+        User student = FirebaseRepository.getInstance().getUserByIdSync(studentId);
+        if (student != null) {
+            String name = student.getFullName() != null ? student.getFullName() : student.getName();
+            if (name != null && !name.trim().isEmpty()) {
+                return name.trim();
+            }
+        }
+        return "Student";
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -56,15 +84,7 @@ public class SubmissionAdapter extends RecyclerView.Adapter<SubmissionAdapter.Vi
         Submission submission = submissions.get(position);
 
         String studentId = submission.getStudentId();
-        User student = FirebaseRepository.getInstance().getUserByIdSync(studentId);
-        if (student != null) {
-            String name = student.getFullName() != null ? student.getFullName() : student.getName();
-            holder.binding.tvStudentName.setText(name != null ? name : studentId);
-        } else if (studentId != null && studentId.length() > 8) {
-            holder.binding.tvStudentName.setText(studentId.substring(0, 8));
-        } else {
-            holder.binding.tvStudentName.setText(studentId != null ? studentId : "Student");
-        }
+        holder.binding.tvStudentName.setText(getStudentDisplayName(studentId));
 
         String rawStatus = submission.getSubmissionStatus();
         boolean isGraded = Constants.STATUS_GRADED.equalsIgnoreCase(rawStatus);

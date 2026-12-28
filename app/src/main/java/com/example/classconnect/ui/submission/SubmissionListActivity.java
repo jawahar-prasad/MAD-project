@@ -11,11 +11,15 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.classconnect.adapters.SubmissionAdapter;
 import com.example.classconnect.data.model.Assignment;
 import com.example.classconnect.data.model.Submission;
+import com.example.classconnect.data.model.User;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivitySubmissionListBinding;
 import com.example.classconnect.utils.Constants;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SubmissionListActivity extends AppCompatActivity {
 
@@ -50,6 +54,8 @@ public class SubmissionListActivity extends AppCompatActivity {
             Intent intent = new Intent(this, GradeSubmissionActivity.class);
             intent.putExtra(Constants.EXTRA_SUBMISSION_ID, submission.getId());
             intent.putExtra(Constants.EXTRA_STUDENT_ID, submission.getStudentId());
+            intent.putExtra(Constants.EXTRA_RECEIVER_NAME,
+                    adapter.getStudentDisplayName(submission.getStudentId()));
             startActivity(intent);
         });
 
@@ -90,6 +96,7 @@ public class SubmissionListActivity extends AppCompatActivity {
                             binding.tvEmpty.setVisibility(View.GONE);
                             binding.recyclerView.setVisibility(View.VISIBLE);
                             adapter.setSubmissions(submissions);
+                            loadStudentNames(submissions);
                         }
                     }
 
@@ -98,6 +105,38 @@ public class SubmissionListActivity extends AppCompatActivity {
                         binding.progressBar.setVisibility(View.GONE);
                         Toast.makeText(SubmissionListActivity.this,
                                 "Error loading submissions: " + message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void loadStudentNames(List<Submission> submissions) {
+        List<String> studentIds = new ArrayList<>();
+        for (Submission s : submissions) {
+            if (s != null && s.getStudentId() != null && !s.getStudentId().trim().isEmpty()) {
+                studentIds.add(s.getStudentId().trim());
+            }
+        }
+        if (studentIds.isEmpty()) {
+            return;
+        }
+        FirebaseRepository.getInstance().getDisplayProfiles(studentIds,
+                new FirebaseRepository.DataCallback<Map<String, User>>() {
+                    @Override
+                    public void onSuccess(Map<String, User> profiles) {
+                        if (isFinishing() || isDestroyed() || profiles == null || profiles.isEmpty()) {
+                            return;
+                        }
+                        Map<String, String> names = new HashMap<>();
+                        for (Map.Entry<String, User> entry : profiles.entrySet()) {
+                            User u = entry.getValue();
+                            if (u != null) {
+                                String n = u.getFullName() != null ? u.getFullName() : u.getName();
+                                if (n != null && !n.trim().isEmpty()) {
+                                    names.put(entry.getKey(), n.trim());
+                                }
+                            }
+                        }
+                        adapter.setStudentNames(names);
                     }
                 });
     }

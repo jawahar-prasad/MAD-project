@@ -29,7 +29,6 @@ import com.example.classconnect.ui.assignment.CreateAssignmentActivity;
 import com.example.classconnect.ui.materials.UploadMaterialActivity;
 import com.example.classconnect.utils.Constants;
 import com.google.android.material.tabs.TabLayout;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -44,6 +43,7 @@ public class ClassroomDetailActivity extends AppCompatActivity {
     private String classroomName;
     private String classroomTeacherId = "";
     private boolean isTeacher = false;
+    private boolean isFirstResume = true;
 
     private AnnouncementAdapter announcementAdapter;
     private AssignmentAdapter assignmentAdapter;
@@ -116,10 +116,13 @@ public class ClassroomDetailActivity extends AppCompatActivity {
 
         String currentUserId = repository.getCurrentUserId() != null ? repository.getCurrentUserId() : "";
         memberAdapter = new MemberAdapter(memberList, currentUserId, "", member -> {
+            boolean viewerIsTeacher = isTeacher
+                    || (classroomTeacherId != null && !classroomTeacherId.isEmpty()
+                        && classroomTeacherId.equals(currentUserId));
             String teacherId = (classroomTeacherId != null && !classroomTeacherId.isEmpty())
                     ? classroomTeacherId
                     : (Constants.ROLE_TEACHER.equalsIgnoreCase(member.getRole()) ? member.getUserId() : currentUserId);
-            String studentId = isTeacher ? member.getUserId() : currentUserId;
+            String studentId = viewerIsTeacher ? member.getUserId() : currentUserId;
             String threadId = DirectMessage.buildThreadId(classroomId, studentId, teacherId);
 
             Intent intent = new Intent(ClassroomDetailActivity.this, PrivateChatActivity.class);
@@ -361,7 +364,7 @@ public class ClassroomDetailActivity extends AppCompatActivity {
                                         TeacherProfile profile = profiles != null
                                                 ? profiles.get(classroomTeacherId)
                                                 : null;
-                                        User teacher = null;
+                                        User teacher;
                                         if (profile != null) {
                                             String name = profile.getFullName() != null
                                                     && !profile.getFullName().trim().isEmpty()
@@ -374,6 +377,15 @@ public class ClassroomDetailActivity extends AppCompatActivity {
                                                     Constants.ROLE_TEACHER,
                                                     profile.getProfilePicUrl() != null ? profile.getProfilePicUrl() : "",
                                                     profile.getUpdatedAt());
+                                        } else {
+                                            // Keep teacher row visible for private chat even if teacher_profiles isn't synced yet.
+                                            teacher = new User(
+                                                    classroomTeacherId,
+                                                    "Teacher",
+                                                    "",
+                                                    Constants.ROLE_TEACHER,
+                                                    "",
+                                                    0L);
                                         }
                                         updateMemberListWithTeacher(teacher, combined);
                                     }
@@ -383,7 +395,14 @@ public class ClassroomDetailActivity extends AppCompatActivity {
                                         if (isFinishing() || isDestroyed()) {
                                             return;
                                         }
-                                        updateMemberListWithTeacher(null, combined);
+                                        User fallbackTeacher = new User(
+                                                classroomTeacherId,
+                                                "Teacher",
+                                                "",
+                                                Constants.ROLE_TEACHER,
+                                                "",
+                                                0L);
+                                        updateMemberListWithTeacher(fallbackTeacher, combined);
                                     }
                                 });
                     }
@@ -418,6 +437,10 @@ public class ClassroomDetailActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (isFirstResume) {
+            isFirstResume = false;
+            return;
+        }
         if (classroomId != null) {
             loadData();
         }

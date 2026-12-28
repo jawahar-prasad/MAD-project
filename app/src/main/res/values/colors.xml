@@ -1,33 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand Primary Palette (Modern Electric Indigo / Azure) -->
-    <color name="primary">#1A73E8</color>
-    <color name="primary_dark">#1557B0</color>
-    <color name="primary_light">#E8F0FE</color>
-    <color name="primary_container">#D2E3FC</color>
-    <color name="on_primary_container">#041E49</color>
+    <!-- Apple HIG Core System Palette -->
+    <color name="apple_bg_grouped">#F2F2F7</color>
+    <color name="apple_surface">#FFFFFF</color>
+    <color name="apple_fill_tertiary">#ECECF1</color>
+    <color name="apple_separator">#E5E5EA</color>
+    <color name="apple_label_primary">#1C1C1E</color>
+    <color name="apple_label_secondary">#6C6C70</color>
+    <color name="apple_label_tertiary">#8E8E93</color>
+    <color name="apple_system_blue">#007AFF</color>
+    <color name="apple_system_blue_dark">#005EC4</color>
+    <color name="apple_system_blue_soft">#EBF3FF</color>
 
-    <!-- Secondary & Accent (Deep Indigo & Warm Gold) -->
-    <color name="secondary">#4F46E5</color>
-    <color name="secondary_light">#EEF2FF</color>
-    <color name="accent">#F59E0B</color>
-    <color name="accent_light">#FEF3C7</color>
+    <!-- Brand Primary Palette (Single System Blue Accent) -->
+    <color name="primary">#007AFF</color>
+    <color name="primary_dark">#005EC4</color>
+    <color name="primary_light">#EBF3FF</color>
+    <color name="primary_container">#DCEBFF</color>
+    <color name="on_primary_container">#003B80</color>
+
+    <!-- Secondary & Accent Aliases (Consolidated to System Blue / Muted Amber) -->
+    <color name="secondary">#007AFF</color>
+    <color name="secondary_light">#EBF3FF</color>
+    <color name="accent">#FF9500</color>
+    <color name="accent_light">#FFF4E5</color>
 
     <!-- Surfaces & Backgrounds -->
-    <color name="background">#F8FAFC</color>
+    <color name="background">#F2F2F7</color>
     <color name="card_background">#FFFFFF</color>
-    <color name="surface_variant">#F1F5F9</color>
-    <color name="surface_tint">#0D1A73E8</color>
+    <color name="surface_variant">#F2F2F7</color>
+    <color name="surface_tint">#0F007AFF</color>
 
     <!-- Dividers & Borders -->
-    <color name="divider">#E2E8F0</color>
-    <color name="border_subtle">#E2E8F0</color>
-    <color name="border_focused">#1A73E8</color>
+    <color name="divider">#E5E5EA</color>
+    <color name="border_subtle">#E5E5EA</color>
+    <color name="border_focused">#007AFF</color>
 
-    <!-- Text Hierarchy -->
-    <color name="text_primary">#0F172A</color>
-    <color name="text_secondary">#64748B</color>
-    <color name="text_tertiary">#94A3B8</color>
+    <!-- Text Hierarchy (Primary / Secondary / Tertiary) -->
+    <color name="text_primary">#1C1C1E</color>
+    <color name="text_secondary">#6C6C70</color>
+    <color name="text_tertiary">#8E8E93</color>
     <color name="text_on_primary">#FFFFFF</color>
 
     <!-- Base Colors -->
@@ -38,68 +50,75 @@
     <color name="white_20">#33FFFFFF</color>
     <color name="black">#000000</color>
 
-    <!-- Status & Semantic Colors -->
-    <color name="status_bar">#1557B0</color>
-    <color name="error">#DC2626</color>
-    <color name="error_bg">#FEE2E2</color>
-    <color name="success">#16A34A</color>
-    <color name="success_bg">#DCFCE7</color>
-    <color name="warning">#D97706</color>
-    <color name="warning_bg">#FEF3C7</color>
-    <color name="info">#2563EB</color>
-    <color name="info_bg">#DBEAFE</color>
+    <!-- Semantic System Colors -->
+    <color name="status_bar">#FFFFFF</color>
+    <color name="error">#FF3B30</color>
+    <color name="error_text">#C62828</color>
+    <color name="error_bg">#FFECEB</color>
+    <color name="success">#34C759</color>
+    <color name="success_bg">#E9F8EE</color>
+    <color name="warning">#FF9500</color>
+    <color name="warning_bg">#FFF4E5</color>
+    <color name="info">#007AFF</color>
+    <color name="info_bg">#EBF3FF</color>
 
-    <!-- Semantic Status Text Colors -->
-    <color name="status_graded_text">#15803D</color>
-    <color name="status_submitted_text">#1D4ED8</color>
-    <color name="status_pending_text">#B45309</color>
+    <!-- Semantic Status Text Colors (>=4.5:1 on soft fills) -->
+    <color name="status_graded_text">#1F7A38</color>
+    <color name="status_submitted_text">#005EC4</color>
+    <color name="status_pending_text">#9A5A00</color>
 
-    <!-- Legacy compatibility aliases -->
-    <color name="submitted_green">#16A34A</color>
-    <color name="missing_red">#DC2626</color>
-    <color name="pending_orange">#D97706</color>
+    <!-- Legacy Compatibility Aliases -->
+    <color name="submitted_green">#34C759</color>
+    <color name="missing_red">#FF3B30</color>
+    <color name="pending_orange">#FF9500</color>
 
-    <!-- Gradient Pairs for Class Cards -->
-    <color name="grad_blue_start">#1A73E8</color>
-    <color name="grad_blue_end">#0D47A1</color>
-    <color name="grad_purple_start">#7C3AED</color>
-    <color name="grad_purple_end">#4C1D95</color>
-    <color name="grad_teal_start">#0D9488</color>
-    <color name="grad_teal_end">#115E59</color>
-    <color name="grad_coral_start">#EA580C</color>
-    <color name="grad_coral_end">#9A3412</color>
-    <color name="grad_emerald_start">#059669</color>
-    <color name="grad_emerald_end">#064E3B</color>
+    <!-- Calm Solid Course Header Tints (no harsh gradients) -->
+    <color name="course_cobalt">#0062CC</color>
+    <color name="course_slate">#4A5568</color>
+    <color name="course_sage">#248A3D</color>
+    <color name="course_indigo">#4B49A8</color>
 
-    <!-- Google Classroom Aesthetic Tokens -->
-    <color name="gcr_blue_primary">#1967D2</color>
-    <color name="gcr_blue_dark">#174EA6</color>
-    <color name="gcr_blue_surface">#E8F0FE</color>
-    <color name="gcr_green_primary">#137333</color>
-    <color name="gcr_green_dark">#0D652D</color>
-    <color name="gcr_green_surface">#CEEAD6</color>
-    <color name="gcr_purple_primary">#8430CE</color>
-    <color name="gcr_purple_dark">#681DA8</color>
-    <color name="gcr_purple_surface">#F3E8FD</color>
-    <color name="gcr_amber_primary">#E37400</color>
-    <color name="gcr_amber_dark">#B06000</color>
-    <color name="gcr_amber_surface">#FEF7E0</color>
-    <color name="gcr_coral_primary">#D93025</color>
-    <color name="gcr_coral_dark">#A51D14</color>
-    <color name="gcr_coral_surface">#FCE8E6</color>
+    <!-- Legacy Gradient Color Names (mapped to calm solid pairs for safety) -->
+    <color name="grad_blue_start">#0062CC</color>
+    <color name="grad_blue_end">#0062CC</color>
+    <color name="grad_purple_start">#4B49A8</color>
+    <color name="grad_purple_end">#4B49A8</color>
+    <color name="grad_teal_start">#248A3D</color>
+    <color name="grad_teal_end">#248A3D</color>
+    <color name="grad_coral_start">#4A5568</color>
+    <color name="grad_coral_end">#4A5568</color>
+    <color name="grad_emerald_start">#248A3D</color>
+    <color name="grad_emerald_end">#248A3D</color>
+
+    <!-- Legacy GCR Token Aliases (unified to Apple system colors) -->
+    <color name="gcr_blue_primary">#007AFF</color>
+    <color name="gcr_blue_dark">#005EC4</color>
+    <color name="gcr_blue_surface">#EBF3FF</color>
+    <color name="gcr_green_primary">#248A3D</color>
+    <color name="gcr_green_dark">#1F7A38</color>
+    <color name="gcr_green_surface">#E9F8EE</color>
+    <color name="gcr_purple_primary">#4B49A8</color>
+    <color name="gcr_purple_dark">#3F3D91</color>
+    <color name="gcr_purple_surface">#EFEFF8</color>
+    <color name="gcr_amber_primary">#9A5A00</color>
+    <color name="gcr_amber_dark">#7D4900</color>
+    <color name="gcr_amber_surface">#FFF4E5</color>
+    <color name="gcr_coral_primary">#C62828</color>
+    <color name="gcr_coral_dark">#A11E1E</color>
+    <color name="gcr_coral_surface">#FFECEB</color>
 
     <!-- Search & Navigation Surfaces -->
-    <color name="search_bg">#F1F3F4</color>
-    <color name="search_stroke">#DADCE0</color>
+    <color name="search_bg">#ECECF1</color>
+    <color name="search_stroke">#E5E5EA</color>
     <color name="bottom_nav_bg">#FFFFFF</color>
-    <color name="bottom_nav_active">#1967D2</color>
-    <color name="bottom_nav_inactive">#5F6368</color>
+    <color name="bottom_nav_active">#007AFF</color>
+    <color name="bottom_nav_inactive">#8E8E93</color>
 
     <!-- Assignment Status Tokens -->
-    <color name="badge_assigned_bg">#E8F0FE</color>
-    <color name="badge_assigned_text">#1967D2</color>
-    <color name="badge_turned_in_bg">#DCFCE7</color>
-    <color name="badge_turned_in_text">#15803D</color>
-    <color name="badge_missing_bg">#FEE2E2</color>
-    <color name="badge_missing_text">#DC2626</color>
+    <color name="badge_assigned_bg">#EBF3FF</color>
+    <color name="badge_assigned_text">#005EC4</color>
+    <color name="badge_turned_in_bg">#E9F8EE</color>
+    <color name="badge_turned_in_text">#1F7A38</color>
+    <color name="badge_missing_bg">#FFECEB</color>
+    <color name="badge_missing_text">#C62828</color>
 </resources>

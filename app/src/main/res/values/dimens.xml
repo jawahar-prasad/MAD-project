@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 4dp Spacing Scale -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">20dp</dimen>
+    <dimen name="space_2xl">24dp</dimen>
+    <dimen name="space_3xl">32dp</dimen>
+
+    <!-- Screen Padding -->
+    <dimen name="screen_padding">16dp</dimen>
+    <dimen name="screen_padding_lg">20dp</dimen>
+
+    <!-- Apple HIG Corner Radii -->
+    <dimen name="radius_chip">8dp</dimen>
+    <dimen name="radius_control">12dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_bubble">18dp</dimen>
+    <dimen name="radius_pill">24dp</dimen>
+
+    <!-- Component Heights & Strokes -->
+    <dimen name="height_button">50dp</dimen>
+    <dimen name="height_input">48dp</dimen>
+    <dimen name="height_search">40dp</dimen>
+    <dimen name="hairline">1dp</dimen>
+
+    <!-- Typography Scale -->
+    <dimen name="text_large_title">28sp</dimen>
+    <dimen name="text_title">20sp</dimen>
+    <dimen name="text_headline">17sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_subhead">14sp</dimen>
+    <dimen name="text_caption">12sp</dimen>
+</resources>

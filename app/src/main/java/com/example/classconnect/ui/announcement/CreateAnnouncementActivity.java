@@ -11,7 +11,6 @@ import com.example.classconnect.data.model.Announcement;
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityCreateAnnouncementBinding;
 import com.example.classconnect.utils.Constants;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.UUID;
 

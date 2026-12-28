@@ -8,7 +8,6 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.classconnect.data.repository.FirebaseRepository;
 import com.example.classconnect.databinding.ActivityJoinClassroomBinding;
-import com.google.firebase.auth.FirebaseAuth;
 
 public class JoinClassroomActivity extends AppCompatActivity {
 

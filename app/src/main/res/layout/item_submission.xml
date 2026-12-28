@@ -2,13 +2,10 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/CardStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="2dp"
-    app:strokeColor="@color/border_subtle"
-    app:strokeWidth="1dp"
+    android:layout_marginBottom="@dimen/space_sm"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -18,20 +15,21 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="16dp">
+        android:padding="@dimen/space_lg">
 
         <FrameLayout
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/bg_circle_avatar"
-            android:layout_marginEnd="14dp">
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_circle_avatar_soft"
+            android:layout_marginEnd="@dimen/space_md">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_person"
-                app:tint="@color/primary" />
+                app:tint="@color/primary"
+                android:contentDescription="Student" />
         </FrameLayout>
 
         <LinearLayout
@@ -44,34 +42,27 @@
                 android:id="@+id/tvStudentName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Student Name"
+                android:fontFamily="sans-serif-medium"
+                android:text="Student name"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="@dimen/text_body" />
 
             <TextView
                 android:id="@+id/tvStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
                 android:text="Submitted"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
-                android:textAllCaps="true"
-                android:textStyle="bold" />
+                android:textSize="@dimen/text_caption" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/tvMarks"
+            style="@style/BadgeGraded"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_badge_graded"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp"
-            android:text="95"
-            android:textColor="@color/status_graded_text"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:text="95" />
 
     </LinearLayout>
 

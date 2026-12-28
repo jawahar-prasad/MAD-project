@@ -13,6 +13,7 @@ import com.example.classconnect.databinding.ItemMemberBinding;
 import com.example.classconnect.utils.Constants;
 
 import java.util.List;
+import java.util.Locale;
 
 public class MemberAdapter extends RecyclerView.Adapter<MemberAdapter.ViewHolder> {
 
@@ -58,12 +59,24 @@ public class MemberAdapter extends RecyclerView.Adapter<MemberAdapter.ViewHolder
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         User member = members.get(position);
-        holder.binding.tvName.setText(member.getFullName());
-        holder.binding.tvEmail.setText(member.getEmail());
-
         String role = member.getRole();
+        String fullName = member.getFullName() != null ? member.getFullName().trim() : "";
+        if (fullName.isEmpty()) {
+            fullName = Constants.ROLE_TEACHER.equalsIgnoreCase(role) ? "Teacher" : "Student";
+        }
+        holder.binding.tvName.setText(fullName);
+
+        String email = member.getEmail() != null ? member.getEmail().trim() : "";
+        if (email.isEmpty()) {
+            holder.binding.tvEmail.setVisibility(View.GONE);
+        } else {
+            holder.binding.tvEmail.setVisibility(View.VISIBLE);
+            holder.binding.tvEmail.setText(email);
+        }
+
         if (role != null && !role.isEmpty()) {
-            String capitalizedRole = role.substring(0, 1).toUpperCase() + role.substring(1).toLowerCase();
+            String capitalizedRole = role.substring(0, 1).toUpperCase(Locale.ROOT)
+                    + role.substring(1).toLowerCase(Locale.ROOT);
             holder.binding.tvRole.setText(capitalizedRole);
             if (Constants.ROLE_TEACHER.equalsIgnoreCase(role)) {
                 holder.binding.tvRole.setBackgroundResource(R.drawable.bg_badge_pending);

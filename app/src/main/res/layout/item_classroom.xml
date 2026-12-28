@@ -2,15 +2,10 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/CardStyle"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginBottom="16dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    app:strokeColor="@color/border_subtle"
-    app:strokeWidth="1dp"
+    android:layout_marginBottom="@dimen/space_md"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -20,13 +15,13 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Google Classroom Inspired Cover Header -->
+        <!-- Calm Solid Tinted Course Header -->
         <FrameLayout
             android:id="@+id/headerBanner"
             android:layout_width="match_parent"
-            android:layout_height="124dp"
+            android:layout_height="112dp"
             android:background="@drawable/bg_gcr_tech"
-            android:padding="16dp">
+            android:padding="@dimen/space_lg">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -45,10 +40,10 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:fontFamily="sans-serif-medium"
                         android:text="CS401: Mobile Application Development"
                         android:textColor="@color/white"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
+                        android:textSize="@dimen/text_headline"
                         android:maxLines="2"
                         android:ellipsize="end" />
 
@@ -56,8 +51,8 @@
                         android:id="@+id/ivMenu"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:layout_marginStart="8dp"
-                        android:padding="4dp"
+                        android:layout_marginStart="@dimen/space_sm"
+                        android:padding="@dimen/space_xs"
                         android:src="@drawable/ic_more_vert"
                         app:tint="@color/white"
                         android:contentDescription="Class options" />
@@ -70,7 +65,7 @@
                     android:layout_marginTop="2dp"
                     android:text="Section A • Room 302"
                     android:textColor="@color/white_80"
-                    android:textSize="13sp"
+                    android:textSize="@dimen/text_caption"
                     android:maxLines="1"
                     android:ellipsize="end" />
 
@@ -83,48 +78,48 @@
                     android:id="@+id/tvSubject"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
                     android:text="Computer Science"
                     android:textColor="@color/white"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
+                    android:textSize="@dimen/text_caption"
                     android:maxLines="1"
                     android:ellipsize="end" />
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Card Footer -->
+        <!-- Clean Inset Footer -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingVertical="14dp"
+            android:paddingHorizontal="@dimen/space_lg"
+            android:paddingVertical="@dimen/space_md"
             android:background="@color/card_background">
 
             <ImageView
-                android:layout_width="20dp"
-                android:layout_height="20dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
                 android:src="@drawable/ic_assignment"
-                app:tint="@color/text_secondary"
-                android:contentDescription="Assignments" />
+                app:tint="@color/text_tertiary"
+                android:contentDescription="Coursework" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="10dp"
-                android:text="Active Coursework"
+                android:layout_marginStart="@dimen/space_sm"
+                android:text="Coursework"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="@dimen/text_subhead" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Open →"
+                android:fontFamily="sans-serif-medium"
+                android:text="Open"
                 android:textColor="@color/primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textSize="@dimen/text_subhead" />
         </LinearLayout>
     </LinearLayout>
 

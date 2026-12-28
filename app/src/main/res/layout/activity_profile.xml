@@ -10,19 +10,22 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/AppleToolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
-        app:title="Account Profile"
-        app:titleTextColor="@color/white"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:navigationIconTint="@color/white" />
+        app:title="Profile"
+        app:navigationIcon="?attr/homeAsUpIndicator" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hairline"
+        android:background="@color/divider" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="20dp">
+        android:padding="@dimen/screen_padding_lg">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -35,25 +38,24 @@
                 style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardElevation="2dp">
+                android:layout_marginBottom="@dimen/space_lg">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:gravity="center_horizontal"
-                    android:padding="24dp">
+                    android:padding="@dimen/space_2xl">
 
                     <FrameLayout
                         android:id="@+id/avatarContainer"
                         android:layout_width="96dp"
                         android:layout_height="96dp"
-                        android:background="@drawable/bg_circle_avatar"
+                        android:background="@drawable/bg_circle_avatar_soft"
                         android:clickable="true"
                         android:focusable="true"
                         android:foreground="?attr/selectableItemBackgroundBorderless"
-                        android:padding="4dp">
+                        android:padding="@dimen/space_xs">
 
                         <com.google.android.material.imageview.ShapeableImageView
                             android:id="@+id/ivProfile"
@@ -62,8 +64,8 @@
                             android:scaleType="centerCrop"
                             android:src="@drawable/ic_person"
                             app:shapeAppearanceOverlay="@style/CircleImageView"
-                            app:strokeColor="@color/primary"
-                            app:strokeWidth="2dp" />
+                            app:strokeColor="@color/divider"
+                            app:strokeWidth="@dimen/hairline" />
                     </FrameLayout>
 
                     <com.google.android.material.button.MaterialButton
@@ -71,49 +73,47 @@
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Change Profile Photo"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Change photo"
+                        android:textAllCaps="false"
                         android:textColor="@color/primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:textSize="@dimen/text_subhead" />
 
                     <TextView
                         android:id="@+id/tvName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="User Name"
+                        android:layout_marginTop="@dimen/space_xs"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="User name"
                         android:textColor="@color/text_primary"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:textSize="@dimen/text_title" />
 
                     <TextView
                         android:id="@+id/tvEmail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
+                        android:layout_marginTop="2dp"
                         android:text="user@example.com"
                         android:textColor="@color/text_secondary"
-                        android:textSize="14sp" />
+                        android:textSize="@dimen/text_subhead" />
 
                     <TextView
                         android:id="@+id/tvRole"
+                        style="@style/BadgeSubmitted"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_badge_submitted"
-                        android:paddingHorizontal="16dp"
-                        android:paddingVertical="5dp"
-                        android:text="TEACHER (DEMO)"
-                        android:textColor="@color/primary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="@dimen/space_md"
+                        android:paddingHorizontal="@dimen/space_md"
+                        android:paddingVertical="@dimen/space_xs"
+                        android:text="Account" />
 
                     <ProgressBar
                         android:id="@+id/progressBar"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="@dimen/space_md"
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -124,30 +124,29 @@
                 style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="@dimen/space_lg"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                android:visibility="gone"
-                app:cardElevation="1dp">
+                android:visibility="gone">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/space_lg">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="12dp"
+                        android:layout_marginBottom="@dimen/space_md"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <FrameLayout
                             android:layout_width="40dp"
                             android:layout_height="40dp"
-                            android:layout_marginEnd="12dp"
+                            android:layout_marginEnd="@dimen/space_md"
                             android:background="@drawable/bg_badge_submitted">
 
                             <ImageView
@@ -168,10 +167,10 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-medium"
                                 android:text="@string/reminders_profile_title"
                                 android:textColor="@color/text_primary"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:textSize="@dimen/text_body" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -179,83 +178,75 @@
                                 android:layout_marginTop="2dp"
                                 android:text="@string/reminders_profile_desc"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
+                                android:textSize="@dimen/text_caption" />
                         </LinearLayout>
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnReminders"
-                        style="@style/Widget.Material3.Button.TonalButton"
+                        style="@style/TonalButton"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
+                        android:layout_height="@dimen/height_input"
                         android:text="@string/reminders_open_action"
-                        android:textColor="@color/primary"
-                        app:cornerRadius="10dp"
                         app:icon="@drawable/ic_notifications"
-                        app:iconTint="@color/primary" />
+                        app:iconTint="@color/primary_dark" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Actions Card -->
+            <!-- Actions Card (Apple Settings Inset Group) -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/CardStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:cardElevation="1dp">
+                android:layout_marginBottom="@dimen/space_lg">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="@dimen/space_lg">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="System Controls"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="12dp" />
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Account"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="@dimen/text_caption"
+                        android:layout_marginBottom="@dimen/space_md" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetDemo"
-                        style="@style/Widget.Material3.Button.TonalButton"
+                        style="@style/TonalButton"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginBottom="10dp"
-                        android:text="Reset Demo Data"
-                        android:textColor="@color/primary"
-                        app:cornerRadius="10dp"
+                        android:layout_height="@dimen/height_input"
+                        android:layout_marginBottom="@dimen/space_sm"
+                        android:text="Reset demo data"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnLogout"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        style="@style/DestructiveButton"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:text="Sign Out"
-                        android:textColor="@color/error"
-                        app:strokeColor="@color/error"
+                        android:layout_height="@dimen/height_input"
+                        android:text="Sign out"
                         app:icon="@drawable/ic_logout"
-                        app:iconTint="@color/error"
-                        app:cornerRadius="10dp" />
+                        app:iconTint="@color/error_text" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- About Button -->
+            <!-- About Link -->
             <TextView
                 android:id="@+id/tvAbout"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="16dp"
-                android:padding="8dp"
-                android:text="About ClassConnect LMS v1.0 ℹ️"
+                android:layout_marginVertical="@dimen/space_lg"
+                android:padding="@dimen/space_sm"
+                android:fontFamily="sans-serif-medium"
+                android:text="About ClassConnect"
                 android:textColor="@color/primary"
-                android:textSize="13sp"
-                android:textStyle="bold"
+                android:textSize="@dimen/text_subhead"
                 android:clickable="true"
                 android:focusable="true" />
 
