@@ -2,7 +2,7 @@
 
 # 🎓 ClassConnect
 
-### A Google Classroom–inspired Learning Management System for Android
+### A Google Classroom–inspired Learning Management System for Android os
 
 *Create classrooms. Share knowledge. Submit, grade, and never miss a deadline.*
 
